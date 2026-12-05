@@ -9,7 +9,7 @@
 <body>
   <header class="topbar">
     <div class="brand">WellnessVibe WorkTracker</div>
-    <nav class="tabs" role="tablist" aria-label="Sections">
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Sections" hidden>
       <button class="tab" role="tab" id="tab-btn-add" aria-controls="view-add" aria-selected="true" data-view="add">Add task</button>
       <button class="tab" role="tab" id="tab-btn-logs" aria-controls="view-logs" aria-selected="false" data-view="logs">My logs</button>
       <button class="tab" role="tab" id="tab-btn-dash" aria-controls="view-dash" aria-selected="false" data-view="dash">Dashboard</button>
@@ -19,6 +19,24 @@
 
   <main>
     <div class="loading-screen" id="loading">Loading…</div>
+
+    <!-- ============================ PICK USER ============================ -->
+    <section id="view-pick" hidden>
+      <div class="card pick-card">
+        <h1 class="view-title" style="margin-top:0">Select your profile</h1>
+        <p class="muted" id="pick-desc">Choose your name from the staff list to log tasks and view your work tracker.</p>
+        <form id="pick-form" novalidate>
+          <label class="field">
+            <span>Employee</span>
+            <select id="pick-user" required></select>
+          </label>
+          <div class="form-error" id="pick-error" role="alert" hidden></div>
+          <div class="form-actions">
+            <button type="submit" class="btn primary" id="pick-btn">Continue</button>
+          </div>
+        </form>
+      </div>
+    </section>
 
     <!-- ============================ ADD TASK ============================ -->
     <section id="view-add" role="tabpanel" aria-labelledby="tab-btn-add" hidden>

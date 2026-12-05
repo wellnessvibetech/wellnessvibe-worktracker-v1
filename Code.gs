@@ -5,7 +5,7 @@
 function doGet() {
   var user = getCurrentUser_();
   var template;
-  if (!user.role) {
+  if (user.inactive) {
     template = HtmlService.createTemplateFromFile('denied');
     template.email = user.email;
   } else {

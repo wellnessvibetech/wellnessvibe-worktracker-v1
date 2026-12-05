@@ -16,6 +16,8 @@
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+  var STORAGE_USER_KEY = 'wv_worktracker_user_email';
+  var listenersBound = false;
   var state = {
     boot: null,
     view: 'add',
@@ -132,45 +134,151 @@
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   }
 
+  function readSavedEmail() {
+    try { return window.localStorage.getItem(STORAGE_USER_KEY) || ''; } catch (e) { return ''; }
+  }
+  function writeSavedEmail(email) {
+    try {
+      if (email) window.localStorage.setItem(STORAGE_USER_KEY, email);
+      else window.localStorage.removeItem(STORAGE_USER_KEY);
+    } catch (e) {}
+  }
+  function currentActorEmail() {
+    return state.boot && state.boot.user ? state.boot.user.email : '';
+  }
+
   /* --------------------------------------------------------------- boot */
 
-  call('getBootstrap')
-    .then(function (b) {
-      if (b.denied) {
-        $('#loading').textContent = 'No access yet. Ask a WorkTracker admin to add ' + (b.email || 'your account') + ' to the Users tab.';
+  function loadBootstrap(requestedEmail, forcePicker) {
+    $('#loading').textContent = 'Loading…';
+    $('#loading').hidden = false;
+    $('#view-pick').hidden = true;
+    ['add', 'logs', 'dash'].forEach(function (v) { $('#view-' + v).hidden = true; });
+    $('#tabs').hidden = true;
+
+    call('getBootstrap', requestedEmail || '', !!forcePicker)
+      .then(function (b) {
+        if (b.denied) {
+          writeSavedEmail('');
+          $('#loading').textContent = 'No access yet. Ask a WorkTracker admin to re-enable ' + (b.email || 'your account') + ' in the Users tab.';
+          return;
+        }
+        if (b.needsUserSelection) {
+          if (!forcePicker) writeSavedEmail('');
+          showPicker(b.users || [], requestedEmail || '');
+          return;
+        }
+        state.boot = b;
+        if (!b.lists.Statuses || !b.lists.Statuses.length) b.lists.Statuses = ['Done', 'WIP', 'Follow up'];
+        if (b.user.selectionAllowed) writeSavedEmail(b.user.email);
+        bindUiOnce();
+        applyBootUi();
+        $('#loading').hidden = true;
+        $('#tabs').hidden = false;
+        showView('add');
+      })
+      .catch(function (err) {
+        $('#loading').textContent = 'Could not load WorkTracker: ' + errText(err);
+      });
+  }
+
+  function showPicker(users, preselect) {
+    bindPickerOnce();
+    $('#loading').hidden = true;
+    $('#view-pick').hidden = false;
+    var sel = $('#pick-user');
+    var btn = $('#pick-btn');
+    var err = $('#pick-error');
+    err.hidden = true;
+    err.textContent = '';
+    if (!users.length) {
+      fillSelect(sel, [], 'No active staff in Users tab', '');
+      sel.disabled = true;
+      btn.disabled = true;
+      $('#pick-desc').textContent = 'No active staff found in the Users tab yet. Open the Google Sheet, run WorkTracker → Set up / repair tabs, and add staff in Users.';
+      return;
+    }
+    sel.disabled = false;
+    btn.disabled = false;
+    $('#pick-desc').textContent = 'Choose your name from the staff list to log tasks and view your work tracker.';
+    var validPreselect = users.some(function (u) { return u.email === preselect; }) ? preselect : '';
+    fillSelect(sel, users.map(function (u) {
+      return { value: u.email, label: u.name + ' (' + u.email + ')' };
+    }), 'Select your name…', validPreselect);
+  }
+
+  var pickerBound = false;
+  function bindPickerOnce() {
+    if (pickerBound) return;
+    pickerBound = true;
+    $('#pick-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var email = $('#pick-user').value;
+      var err = $('#pick-error');
+      if (!email) {
+        err.textContent = 'Select your name first.';
+        err.hidden = false;
         return;
       }
-      state.boot = b;
-      if (!b.lists.Statuses || !b.lists.Statuses.length) b.lists.Statuses = ['Done', 'WIP', 'Follow up'];
-      initUi();
-      $('#loading').hidden = true;
-      showView('add');
-    })
-    .catch(function (err) {
-      $('#loading').textContent = 'Could not load WorkTracker: ' + errText(err);
+      err.hidden = true;
+      loadBootstrap(email, false);
     });
+  }
+
+  loadBootstrap(readSavedEmail(), false);
 
   function isAdmin() { return state.boot && state.boot.user.isAdmin; }
 
-  function initUi() {
-    var u = state.boot.user;
-    clear($('#who')).appendChild(el('span', {}, [el('b', { text: u.name }), ' · ' + u.role]));
-    if (isAdmin()) {
-      $('#tab-btn-logs').textContent = 'Logs';
-      $('#logs-title').textContent = 'Logs';
-    }
+  function bindUiOnce() {
+    if (listenersBound) return;
+    listenersBound = true;
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (btn) {
       btn.addEventListener('click', function () { showView(btn.getAttribute('data-view')); });
     });
-    setupForm();
-    setupLogsFilters();
-    setupDashFilters();
+    setupFormListeners();
+    setupLogsListeners();
+    setupDashListeners();
     if (window.matchMedia) {
       var mq = window.matchMedia('(prefers-color-scheme: dark)');
       var rerender = function () { if (state.dash) renderDash(state.dash); };
       if (mq.addEventListener) mq.addEventListener('change', rerender);
       else if (mq.addListener) mq.addListener(rerender);
     }
+  }
+
+  function applyBootUi() {
+    var u = state.boot.user;
+    var who = clear($('#who'));
+    who.appendChild(el('span', {}, [el('b', { text: u.name }), ' · ' + u.role]));
+    if (u.selectionAllowed) {
+      who.appendChild(el('button', {
+        type: 'button',
+        class: 'btn small',
+        text: 'Switch user',
+        onclick: function () {
+          var prev = currentActorEmail();
+          writeSavedEmail('');
+          loadBootstrap(prev, true);
+        },
+      }));
+    }
+    $('#tab-btn-logs').textContent = isAdmin() ? 'Logs' : 'My logs';
+    $('#logs-title').textContent = isAdmin() ? 'Logs' : 'My logs';
+    state.logs = [];
+    state.logsShown = 0;
+    state.dash = null;
+    state.dirtyLogs = true;
+    state.dirtyDash = true;
+    Object.keys(state.charts).forEach(function (k) {
+      if (state.charts[k]) state.charts[k].destroy();
+      delete state.charts[k];
+    });
+    setupFormData();
+    configureRangeFilter('l', 'this-month');
+    configureRangeFilter('d', 'last-3-months');
+    fillSelect($('#l-category'), state.boot.lists.Categories, 'All categories', '');
+    $('#l-search').value = '';
+    $('#l-additional').checked = false;
   }
 
   function showView(view) {
@@ -186,23 +294,8 @@
 
   /* -------------------------------------------------------------- form */
 
-  function setupForm() {
-    var L = state.boot.lists;
-    fillSelect($('#f-status'), L.Statuses, null, L.Statuses[0]);
-    fillSelect($('#f-department'), L.Departments, 'Select…');
-    fillSelect($('#f-category'), L.Categories, 'Select…');
-    fillSelect($('#f-workmode'), L.WorkModes, 'Select…');
-    fillSelect($('#f-value'), state.boot.valueOptions, 'Not set');
-    fillSelect($('#f-smart'), state.boot.smartOfficeValues.map(function (v) {
-      return { value: v, label: v === 'Done' ? 'Yes, entered' : 'Not yet (pending)' };
-    }), null, 'Pending');
-
-    var date = $('#f-date');
-    date.max = state.boot.today;
-    date.value = state.boot.today;
-    date.addEventListener('input', updateDayLabel);
-    updateDayLabel();
-
+  function setupFormListeners() {
+    $('#f-date').addEventListener('input', updateDayLabel);
     $('#f-additional').addEventListener('change', updateAdditional);
     $('#mode-range').addEventListener('click', function () { setTimeMode('range'); });
     $('#mode-minutes').addEventListener('click', function () { setTimeMode('minutes'); });
@@ -212,8 +305,15 @@
       resetForm(false);
       showView('logs');
     });
-    updateAdditional();
-    updatePreview();
+  }
+
+  function setupFormData() {
+    fillSelect($('#f-value'), state.boot.valueOptions, 'Not set');
+    fillSelect($('#f-smart'), state.boot.smartOfficeValues.map(function (v) {
+      return { value: v, label: v === 'Done' ? 'Yes, entered' : 'Not yet (pending)' };
+    }), null, 'Pending');
+    $('#f-date').max = state.boot.today;
+    resetForm(false);
   }
 
   function updateDayLabel() {
@@ -303,7 +403,7 @@
     var btn = $('#save-btn');
     btn.disabled = true;
     var wasEditing = !!state.editing;
-    call('saveTask', task)
+    call('saveTask', task, currentActorEmail())
       .then(function () {
         state.dirtyLogs = true;
         state.dirtyDash = true;
@@ -384,9 +484,8 @@
 
   /* -------------------------------------------------------------- logs */
 
-  function setupRangeFilter(prefix, defaultPreset, onChange) {
+  function bindRangeFilter(prefix, onChange) {
     var preset = $('#' + prefix + '-preset');
-    fillSelect(preset, PRESETS, null, defaultPreset);
     var toggleCustom = function () {
       var custom = preset.value === 'custom';
       $('#' + prefix + '-from-wrap').hidden = !custom;
@@ -395,17 +494,28 @@
     preset.addEventListener('change', function () { toggleCustom(); onChange(); });
     $('#' + prefix + '-from').addEventListener('change', onChange);
     $('#' + prefix + '-to').addEventListener('change', onChange);
+    $('#' + prefix + '-employee').addEventListener('change', onChange);
+  }
+
+  function configureRangeFilter(prefix, defaultPreset) {
+    var preset = $('#' + prefix + '-preset');
+    fillSelect(preset, PRESETS, null, defaultPreset);
+    var custom = preset.value === 'custom';
+    $('#' + prefix + '-from-wrap').hidden = !custom;
+    $('#' + prefix + '-to-wrap').hidden = !custom;
     $('#' + prefix + '-from').max = state.boot.today;
     $('#' + prefix + '-to').max = state.boot.today;
-    toggleCustom();
+    var emp = $('#' + prefix + '-employee');
     if (isAdmin()) {
-      var emp = $('#' + prefix + '-employee');
       var people = state.boot.employees.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
       fillSelect(emp, people.map(function (p) {
         return { value: p.email, label: p.name + (p.active ? '' : ' (inactive)') };
       }), 'All employees', '');
-      emp.addEventListener('change', onChange);
       $('#' + prefix + '-employee-wrap').hidden = false;
+    } else {
+      clear(emp);
+      emp.value = '';
+      $('#' + prefix + '-employee-wrap').hidden = true;
     }
   }
 
@@ -418,9 +528,8 @@
     };
   }
 
-  function setupLogsFilters() {
-    setupRangeFilter('l', 'this-month', loadLogs);
-    fillSelect($('#l-category'), state.boot.lists.Categories, 'All categories', '');
+  function setupLogsListeners() {
+    bindRangeFilter('l', loadLogs);
     $('#l-category').addEventListener('change', loadLogs);
     $('#l-additional').addEventListener('change', loadLogs);
     $('#l-search').addEventListener('input', debounce(loadLogs, 350));
@@ -435,7 +544,7 @@
     var req = ++state.logsReq;
     var wrap = document.querySelector('.logs');
     wrap.classList.add('is-loading');
-    call('getLogs', f)
+    call('getLogs', f, currentActorEmail())
       .then(function (res) {
         if (req !== state.logsReq) return;
         state.dirtyLogs = false;
@@ -522,7 +631,7 @@
   function removeLog(l) {
     var what = fmtDate(l.date) + ': ' + (l.activity.length > 80 ? l.activity.slice(0, 80) + '…' : l.activity);
     if (!window.confirm('Delete this entry?\n\n' + what)) return;
-    call('deleteTask', l.id)
+    call('deleteTask', l.id, currentActorEmail())
       .then(function () {
         state.dirtyDash = true;
         toast('Entry deleted');
@@ -533,8 +642,8 @@
 
   /* --------------------------------------------------------- dashboard */
 
-  function setupDashFilters() {
-    setupRangeFilter('d', 'last-3-months', loadDash);
+  function setupDashListeners() {
+    bindRangeFilter('d', loadDash);
     if (chartsAvailable) {
       Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
       Chart.defaults.font.size = 12;
@@ -546,7 +655,7 @@
     var req = ++state.dashReq;
     var box = $('#dash');
     box.classList.add('is-loading'); // keep the previous render visible while refetching
-    call('getDashboard', readRange('d'))
+    call('getDashboard', readRange('d'), currentActorEmail())
       .then(function (d) {
         if (req !== state.dashReq) return;
         state.dirtyDash = false;

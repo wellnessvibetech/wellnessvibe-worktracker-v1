@@ -2,7 +2,7 @@
 
 A Google Apps Script web app where staff log their daily tasks and mark **additional working time**: early mornings, late evenings, weekends, holidays and leave days. Every task is saved as a row in a Google Sheet. A dashboard shows the additional hours per week, month, category, department, work mode and employee.
 
-- **Staff** sign in with their company Google account. They can add tasks and see and edit only their own logs and dashboard.
+- **Staff** sign in with their company Google account (or pick their name from the profile selector when opened without a Workspace session). They can add tasks and see and edit only their own logs and dashboard.
 - **Admins** see everyone's logs and the per-employee table, and can filter by employee.
 - The Google Sheet is the database. Staff never need access to it; the web app reads and writes it on their behalf.
 
@@ -56,7 +56,7 @@ Use the **WellnessVibe Google Workspace account that should own the tracker**. T
    - Role is `Admin` or `Staff`.
    - Set Active to `No` to block someone without deleting their history. A blank Active counts as Yes.
 
-5. **Deploy the web app.** In the Apps Script editor, choose **Deploy → New deployment → Web app**, with *Execute as: **Me*** and *Who has access: **Anyone within your domain***. Share the `/exec` link with your staff. In the Sheet, **WorkTracker → Open web app link** shows it again later.
+5. **Deploy the web app.** In the Apps Script editor, choose **Deploy → New deployment → Web app**, with *Execute as: **Me*** and *Who has access: **Anyone***. Share the `/exec` link with your staff. In the Sheet, **WorkTracker → Open web app link** shows it again later.
 
 **After changing code:** use **Deploy → Manage deployments → Edit → Version: New version**. Until you do, the `/exec` link keeps serving the old version.
 
@@ -88,6 +88,6 @@ With the current file, expect about:
 
 ## Notes
 
-- **Workspace required.** The app identifies people with `Session.getActiveUser()`. For a web app that runs as its owner, this only returns the visitor's email when the visitor is in the same Google Workspace domain.
+- **Open access & employee selection.** The app checks `Session.getActiveUser()` first when signed in within the Google Workspace domain; when opened externally or anonymously, visitors pick their active profile from the **Users** tab (stored in browser `localStorage`, with a *Switch user* option in the header).
 - **Protecting the data.** Keep the Sheet shared only with admins. Anyone who can edit the Sheet can edit any row directly.
 - **Charts** use Chart.js, which the page loads from the jsDelivr CDN. If it can't load, every chart's data is still available in its "View as table" section.

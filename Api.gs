@@ -3,13 +3,35 @@
  * Every function checks who is calling before touching any data.
  */
 
-function getBootstrap() {
-  var user = getCurrentUser_();
-  if (!user.role) return { denied: true, email: user.email };
+function activePickerUsers_() {
+  return readUsers_()
+    .filter(function (u) { return u.active; })
+    .map(function (u) { return { email: u.email, name: u.name, role: u.role }; })
+    .sort(function (a, b) { return a.name.localeCompare(b.name) || a.email.localeCompare(b.email); });
+}
+
+function getBootstrap(requestedEmail, forcePicker) {
+  var user = getCurrentUser_(requestedEmail, !!forcePicker);
+  if (user.inactive) return { denied: true, email: user.email };
+  var pickerUsers = user.selectionAllowed ? activePickerUsers_() : [];
+  if (!user.role) {
+    return {
+      needsUserSelection: true,
+      appName: APP_NAME,
+      users: pickerUsers,
+    };
+  }
   var out = {
     appName: APP_NAME,
     today: todayIso_(),
-    user: { email: user.email, name: user.name, role: user.role, isAdmin: !!user.isAdmin },
+    user: {
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      isAdmin: !!user.isAdmin,
+      selectionAllowed: !!user.selectionAllowed,
+    },
+    pickerUsers: pickerUsers,
     lists: readLists_(),
     valueOptions: VALUE_OPTIONS,
     smartOfficeValues: SMART_OFFICE_VALUES,
@@ -24,8 +46,8 @@ function getBootstrap() {
 }
 
 /** Creates a task, or updates one when task.id is set. Returns the saved task. */
-function saveTask(task) {
-  var user = requireUser_();
+function saveTask(task, actorEmail) {
+  var user = requireUser_(actorEmail || (task && task.actorEmail));
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -61,8 +83,8 @@ function saveTask(task) {
   }
 }
 
-function deleteTask(id) {
-  var user = requireUser_();
+function deleteTask(id, actorEmail) {
+  var user = requireUser_(actorEmail);
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -78,8 +100,8 @@ function deleteTask(id) {
   }
 }
 
-function getLogs(filter) {
-  var user = requireUser_();
+function getLogs(filter, actorEmail) {
+  var user = requireUser_(actorEmail);
   var f = normalizeFilter_(filter, user, todayIso_());
   var rows = readLogs_().filter(function (l) { return matchesFilter_(l, f); });
   rows.sort(compareLogsDesc_);
@@ -99,8 +121,8 @@ function getLogs(filter) {
   };
 }
 
-function getDashboard(filter) {
-  var user = requireUser_();
+function getDashboard(filter, actorEmail) {
+  var user = requireUser_(actorEmail);
   var today = todayIso_();
   var f = normalizeFilter_(filter, user, today);
   var scoped = readLogs_().filter(function (l) { return !f.email || l.email === f.email; });
