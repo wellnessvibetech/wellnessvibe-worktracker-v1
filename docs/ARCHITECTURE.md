@@ -43,7 +43,7 @@ wellnessvibe-worktracker-v1/
 
 ## Runtime Architecture
 
-1. **Delivery (`src/Code.gs`)**: `doGet()` serves `index.html`, and all authentication is enforced via ID + Password (`login`) and signed session tokens (`requireUser_`).
+1. **Delivery (`src/Code.gs`)**: `doGet()` serves `index.html` with `HtmlService.XFrameOptionsMode.ALLOWALL` (allowing Google Sites embedding), and all authentication is enforced via ID + Password (`login`) and signed session tokens (`requireUser_`).
 2. **Authentication & Bootstrap (`src/Api.gs`, `src/Auth.gs`)**: On load, `app.js.html` sends its stored HMAC session token (`wv_worktracker_token`) to `getBootstrap(token)`.
    - If the token is missing, expired, or revoked (password changed or `Active = No`), the app displays `#view-login` where visitors sign in with their ID (`Email`) and `Password` (`login(id, password)`).
    - Valid tokens return the user's profile, dropdown lists, and (for `Admin`, `HR`, `PC`, `EA`) the employee list without passwords.

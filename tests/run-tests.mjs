@@ -113,9 +113,17 @@ const ctx = vm.createContext({
     }),
   },
   HtmlService: {
+    XFrameOptionsMode: { ALLOWALL: 'ALLOWALL', DEFAULT: 'DEFAULT' },
     createTemplateFromFile: (name) => ({
       _file: name,
-      evaluate() { return { setTitle() { return this; }, addMetaTag() { return this; }, _file: name }; },
+      evaluate() {
+        return {
+          setTitle() { return this; },
+          addMetaTag() { return this; },
+          setXFrameOptionsMode(mode) { this._xframe = mode; return this; },
+          _file: name,
+        };
+      },
     }),
   },
   Utilities: {
@@ -208,8 +216,10 @@ assert.strictEqual(ctx.resolveTimes_('6.00 am', '7.30 am').durationMin, 90);
 assert.strictEqual(ctx.resolveTimes_('15 mins', '').durationMin, 15);
 assert.strictEqual(ctx.parseRangeText_('From Home - 11.30 to 12.15').workMode, 'Home');
 
-// 5. ID & Password auth tests
-assert.strictEqual(ctx.doGet()._file, 'index');
+// 5. ID & Password auth & Google Sites framing tests
+const pageOut = ctx.doGet();
+assert.strictEqual(pageOut._file, 'index');
+assert.strictEqual(pageOut._xframe, 'ALLOWALL');
 assert.strictEqual(ctx.getBootstrap('').needsLogin, true);
 assert.strictEqual(ctx.getBootstrap('tampered.token').needsLogin, true);
 assert.throws(() => ctx.login('tanvi@wellnessvibe.com', 'wrongpass'), /Invalid ID or password/);

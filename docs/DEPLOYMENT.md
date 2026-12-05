@@ -5,8 +5,16 @@
 - **Clasp Config:** `.clasp.json` (`"rootDir": "src"`)
 - **Google Sheet (prefilled):** `https://drive.google.com/open?id=13wano_KETUXXgx94Zm4t09St4VG4IYccRSV83ywjoRU`
 - **Apps Script Project:** `https://script.google.com/d/1yI07mwnn8I1vgrhDhFWe1Lqe-vZWsMMvhWYuqMK3DjeI9Lvj4DWZO1Rl/edit`
-- **Active Deployment ID (v2):** `AKfycbxam6jP5vAh3mMH2q2asBABoT54amxwIAdyX2uJ3EOtAQgvs13BophA2m3Q9vD6nB8Qtg`
+- **Active Deployment ID (v4):** `AKfycbxam6jP5vAh3mMH2q2asBABoT54amxwIAdyX2uJ3EOtAQgvs13BophA2m3Q9vD6nB8Qtg`
 - **Web App `/exec` URL:** `https://script.google.com/macros/s/AKfycbxam6jP5vAh3mMH2q2asBABoT54amxwIAdyX2uJ3EOtAQgvs13BophA2m3Q9vD6nB8Qtg/exec`
+
+## Publishing on Google Sites
+
+`src/Code.gs` sets `HtmlService.XFrameOptionsMode.ALLOWALL` so the web app can be embedded inside New Google Sites:
+
+1. Open `https://sites.google.com` as `tech@wellnessvibe.com` and create or open a site.
+2. Choose **Insert → Embed → By URL** (or **Pages → + → Full page embed**) and paste the `/exec` URL above.
+3. Click **Publish** and share the site with your team. Visitors sign in using their WorkTracker ID and password.
 
 ## One-Time Owner Setup (Required After First Deploy)
 
