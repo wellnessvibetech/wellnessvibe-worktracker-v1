@@ -3,15 +3,7 @@
  */
 
 function doGet() {
-  var user = getCurrentUser_();
-  var template;
-  if (user.inactive) {
-    template = HtmlService.createTemplateFromFile('denied');
-    template.email = user.email;
-  } else {
-    template = HtmlService.createTemplateFromFile('index');
-  }
-  return template
+  return HtmlService.createTemplateFromFile('index')
     .evaluate()
     .setTitle(APP_NAME)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');

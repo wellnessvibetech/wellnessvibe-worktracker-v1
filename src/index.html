@@ -32,19 +32,25 @@
   <main>
     <div class="loading-screen" id="loading">Loading…</div>
 
-    <!-- ============================ PICK USER ============================ -->
-    <section id="view-pick" hidden>
+    <!-- ============================ SIGN IN ============================ -->
+    <section id="view-login" hidden>
       <div class="card pick-card">
-        <h1 class="view-title" style="margin-top:0">Select your profile</h1>
-        <p class="muted" id="pick-desc">Choose your name from the staff list to log tasks and view your work tracker.</p>
-        <form id="pick-form" novalidate>
-          <label class="field">
-            <span>Employee</span>
-            <select id="pick-user" required></select>
-          </label>
-          <div class="form-error" id="pick-error" role="alert" hidden></div>
+        <h1 class="view-title" style="margin-top:0">Sign in</h1>
+        <p class="muted" id="login-desc">Enter your WorkTracker ID (email) and password to continue.</p>
+        <form id="login-form" novalidate>
+          <div class="stack-fields">
+            <label class="field">
+              <span>ID (Email)</span>
+              <input type="text" id="login-id" autocomplete="username" placeholder="e.g. tanvi@wellnessvibe.com" required>
+            </label>
+            <label class="field">
+              <span>Password</span>
+              <input type="password" id="login-pass" autocomplete="current-password" placeholder="Enter your password" required>
+            </label>
+          </div>
+          <div class="form-error" id="login-error" role="alert" hidden></div>
           <div class="form-actions">
-            <button type="submit" class="btn primary" id="pick-btn">Continue</button>
+            <button type="submit" class="btn primary" id="login-btn">Sign in</button>
           </div>
         </form>
       </div>

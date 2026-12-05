@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import crypto from 'node:crypto';
 import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
 
@@ -27,7 +28,7 @@ for (const f of gsFiles) {
 const appJs = readSrc('app.js.html').replace(/^<script>/, '').replace(/<\/script>\s*$/, '');
 new vm.Script(appJs, { filename: 'src/app.js.html' });
 
-// 2. Build test sandbox loading pure + API modules
+// 2. Build test sandbox loading Config, Util, TimeParse, Validate, Dashboard, Repo, Auth, Code, Api, Import
 let logsDb = [
   {
     id: 'l-1', email: 'tejal@wellnessvibe.com', name: 'Tejal',
@@ -58,15 +59,45 @@ let logsDb = [
   },
 ];
 
-const usersDb = [
-  { email: 'tech@wellnessvibe.com', name: 'Tech Admin', role: 'Admin', active: true },
-  { email: 'hr@wellnessvibe.com', name: 'Riya (HR)', role: 'HR', active: true },
-  { email: 'pc@wellnessvibe.com', name: 'Maulie (PC)', role: 'PC', active: true },
-  { email: 'tejal@wellnessvibe.com', name: 'Tejal', role: 'Staff', active: true },
-  { email: 'tanvi@wellnessvibe.com', name: 'Tanvi', role: 'Staff', active: true },
-  { email: 'old@wellnessvibe.com', name: 'Old Staff', role: 'Staff', active: false },
+// Mock Sheet backing Users tab (starting with old placeholder state to test auto-seeding!)
+let usersSheetRows = [
+  ['Email', 'Name', 'Role', 'Active', '', 'How to use'],
+  ['tech@wellnessvibe.com', 'tech', 'Admin', 'Yes', '', ''],
+  ['tejal@wellnessvibe.com', 'Tejal', 'Staff', 'Yes', '', ''],
 ];
 
+function makeFakeUsersSheet() {
+  return {
+    getLastRow: () => usersSheetRows.length,
+    getLastColumn: () => Math.max(...usersSheetRows.map(r => r.length)),
+    getDataRange: () => ({ getValues: () => usersSheetRows.map(r => r.slice()) }),
+    getRange: (r1, c1, nr = 1, nc = 1) => ({
+      setValue(v) {
+        while (usersSheetRows.length < r1) usersSheetRows.push([]);
+        while (usersSheetRows[r1 - 1].length < c1) usersSheetRows[r1 - 1].push('');
+        usersSheetRows[r1 - 1][c1 - 1] = v;
+        return this;
+      },
+      setFontWeight() { return this; },
+      setBackground() { return this; },
+      setValues(grid) {
+        for (let ri = 0; ri < grid.length; ri++) {
+          const targetRow = r1 - 1 + ri;
+          while (usersSheetRows.length <= targetRow) usersSheetRows.push([]);
+          for (let ci = 0; ci < grid[ri].length; ci++) {
+            const targetCol = c1 - 1 + ci;
+            while (usersSheetRows[targetRow].length <= targetCol) usersSheetRows[targetRow].push('');
+            usersSheetRows[targetRow][targetCol] = grid[ri][ci];
+          }
+        }
+        return this;
+      },
+    }),
+  };
+}
+
+const fakeUsersSheet = makeFakeUsersSheet();
+const propsStore = {};
 let sessionEmail = '';
 let uuidSeq = 100;
 
@@ -76,6 +107,11 @@ const ctx = vm.createContext({
     getEffectiveUser: () => ({ getEmail: () => 'tech@wellnessvibe.com' }),
     getScriptTimeZone: () => 'Asia/Kolkata',
   },
+  SpreadsheetApp: {
+    getActiveSpreadsheet: () => ({
+      getSheetByName: (name) => (name === 'Users' ? fakeUsersSheet : null),
+    }),
+  },
   HtmlService: {
     createTemplateFromFile: (name) => ({
       _file: name,
@@ -83,12 +119,28 @@ const ctx = vm.createContext({
     }),
   },
   Utilities: {
+    DigestAlgorithm: { SHA_256: 'SHA_256' },
     formatDate: () => '2026-12-05',
     getUuid: () => `uuid-${uuidSeq++}`,
+    computeDigest: (_alg, val) => Array.from(crypto.createHash('sha256').update(String(val)).digest()),
+    computeHmacSha256Signature: (val, key) => Array.from(crypto.createHmac('sha256', String(key)).update(String(val)).digest()),
+    base64EncodeWebSafe: (data) => {
+      const buf = typeof data === 'string' ? Buffer.from(data, 'utf8') : Buffer.from(data);
+      return buf.toString('base64url');
+    },
+    base64DecodeWebSafe: (str) => Array.from(Buffer.from(String(str), 'base64url')),
+    newBlob: (bytes) => ({ getDataAsString: () => Buffer.from(bytes).toString('utf8') }),
   },
-  LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+  LockService: {
+    getScriptLock: () => ({ tryLock: () => true, waitLock() {}, releaseLock() {} }),
+  },
+  PropertiesService: {
+    getScriptProperties: () => ({
+      getProperty: (k) => propsStore[k] || null,
+      setProperty: (k, v) => { propsStore[k] = String(v); },
+    }),
+  },
   todayIso_: () => '2026-12-05',
-  readUsers_: () => usersDb.slice(),
   readLists_: () => ({
     Departments: ['CST', 'Voice Scan', 'Webinar', 'BM - ML', 'HR'],
     Categories: ['Voice Scan - Report Reading', 'Webinar - Hosting', 'Mission Lehar - School Visit', 'Other'],
@@ -111,109 +163,160 @@ const ctx = vm.createContext({
   },
 });
 
-for (const f of ['Config.gs', 'Util.gs', 'TimeParse.gs', 'Validate.gs', 'Dashboard.gs', 'Auth.gs', 'Code.gs', 'Api.gs']) {
+for (const f of ['Config.gs', 'Util.gs', 'TimeParse.gs', 'Validate.gs', 'Dashboard.gs', 'Repo.gs', 'Auth.gs', 'Code.gs', 'Api.gs']) {
   vm.runInContext(readSrc(f), ctx, { filename: `src/${f}` });
 }
 
-// 3. Time parsing tests
+// Restore the test readLogs_/appendLogs_/findLogById_/writeLogRow_ stubs if Repo.gs overwrote them
+ctx.readLogs_ = (includeDeleted) => logsDb.filter(l => includeDeleted || !l.deleted).map(l => ({ ...l }));
+ctx.appendLogs_ = (rows) => {
+  for (const r of rows) logsDb.push({ ...r, createdAt: '2026-12-05T12:00:00', updatedAt: '2026-12-05T12:00:00' });
+};
+ctx.findLogById_ = (id) => { const h = logsDb.find(l => l.id === id); return h ? { ...h } : null; };
+ctx.writeLogRow_ = (row) => { const i = logsDb.findIndex(l => l.id === row.id); if (i !== -1) logsDb[i] = { ...row, updatedAt: '2026-12-05T12:05:00' }; };
+ctx.todayIso_ = () => '2026-12-05';
+ctx.readLists_ = () => ({
+  Departments: ['CST', 'Voice Scan', 'Webinar', 'BM - ML', 'HR'],
+  Categories: ['Voice Scan - Report Reading', 'Webinar - Hosting', 'Mission Lehar - School Visit', 'Other'],
+  Statuses: ['Done', 'WIP', 'Follow up'],
+  WorkModes: ['Office', 'Home', 'Field', 'Online'],
+});
+
+// 3. Auto-seeding & role alias checks
+const seededUsers = ctx.readUsers_();
+assert.strictEqual(seededUsers.length, 7);
+assert.strictEqual(seededUsers.find(u => u.email === 'tech@wellnessvibe.com').name, 'Kalpesh');
+assert.strictEqual(seededUsers.find(u => u.email === 'wellnessvibeit@gmail.com').role, 'Admin');
+assert.strictEqual(seededUsers.find(u => u.email === 'neha@wellnessvibe.com').role, 'HR');
+assert.strictEqual(seededUsers.find(u => u.email === 'pc@wellnessvibe.com').role, 'PC');
+assert.strictEqual(seededUsers.find(u => u.email === 'ea@wellnessvibe.com').role, 'EA');
+assert.strictEqual(seededUsers.find(u => u.email === 'tanvi@wellnessvibe.com').role, 'Staff');
+assert.strictEqual(seededUsers.find(u => u.email === 'tejal@wellnessvibe.com').password, 'tejal');
+assert.strictEqual(usersSheetRows[0][4], 'Password'); // placed in col E before "How to use" in F
+
+assert.strictEqual(ctx.normalizeRole_('user'), 'Staff');
+assert.strictEqual(ctx.normalizeRole_('EA'), 'EA');
+assert.strictEqual(ctx.normalizeRole_('Executive Assistant'), 'EA');
+assert.strictEqual(ctx.normalizeRole_('Process Coordinator'), 'PC');
+
+// Add an inactive test row to Users sheet
+usersSheetRows.push(['old@wellnessvibe.com', 'Old Staff', 'Staff', 'No', 'old']);
+ctx._usersCache = null;
+
+// 4. Time parsing tests
 assert.strictEqual(ctx.resolveTimes_('6.00 am', '7.30 am').durationMin, 90);
 assert.strictEqual(ctx.resolveTimes_('15 mins', '').durationMin, 15);
 assert.strictEqual(ctx.parseRangeText_('From Home - 11.30 to 12.15').workMode, 'Home');
 
-// 4. Open access (anonymous) & inactive blocking
-sessionEmail = '';
+// 5. ID & Password auth tests
 assert.strictEqual(ctx.doGet()._file, 'index');
-let boot = ctx.getBootstrap('', false);
-assert.strictEqual(boot.needsUserSelection, true);
-assert.strictEqual(boot.users.length, 5); // excludes inactive
+assert.strictEqual(ctx.getBootstrap('').needsLogin, true);
+assert.strictEqual(ctx.getBootstrap('tampered.token').needsLogin, true);
+assert.throws(() => ctx.login('tanvi@wellnessvibe.com', 'wrongpass'), /Invalid ID or password/);
+assert.throws(() => ctx.login('old@wellnessvibe.com', 'old'), /inactive/);
+assert.throws(() => ctx.saveTask({ date: '2026-12-05', activity: 'No token', durationMin: 15 }, ''), /AUTH_REQUIRED/);
 
-sessionEmail = 'old@wellnessvibe.com';
-assert.strictEqual(ctx.doGet()._file, 'denied');
-assert.strictEqual(ctx.getBootstrap('', false).denied, true);
+// 6. HR, PC, and EA can log in, add tasks for others, and manage team logs; passwords never leak
+const tokens = {};
+for (const [id, pass, expectedRole] of [
+  ['neha@wellnessvibe.com', 'neha', 'HR'],
+  ['pc@wellnessvibe.com', 'pooja', 'PC'],
+  ['ea@wellnessvibe.com', 'manali', 'EA'],
+  ['tech@wellnessvibe.com', 'kalpesh', 'Admin'],
+  ['wellnessvibeit@gmail.com', 'ninad', 'Admin'],
+]) {
+  const b = ctx.login(id, pass);
+  assert.strictEqual(b.user.role, expectedRole);
+  assert.strictEqual(b.user.canManageAll, true);
+  assert.ok(!b.user.password, 'User payload must not expose password');
+  assert.ok(b.employees.every(e => e.password === undefined), 'Employees list must not expose password');
+  tokens[id] = b.token;
+}
 
-// 5. HR & PC can add tasks for another employee and view/filter Office + Home overall
-for (const managerEmail of ['hr@wellnessvibe.com', 'pc@wellnessvibe.com']) {
-  sessionEmail = managerEmail;
-  boot = ctx.getBootstrap('', false);
-  assert.strictEqual(boot.user.canManageAll, true);
-  assert.strictEqual(boot.employees.length, 6);
-
+for (const mgr of ['neha@wellnessvibe.com', 'pc@wellnessvibe.com', 'ea@wellnessvibe.com']) {
   const created = ctx.saveTask({
     employeeEmail: 'tejal@wellnessvibe.com',
     date: '2026-12-05',
-    activity: `Task added by ${managerEmail}`,
+    activity: `Task added by ${mgr}`,
     workMode: 'Home',
-    durationMin: 45,
+    durationMin: 30,
     status: 'Done',
     isAdditional: false,
-  });
+  }, tokens[mgr]);
   assert.strictEqual(created.email, 'tejal@wellnessvibe.com');
   assert.strictEqual(created.name, 'Tejal');
   assert.strictEqual(created.workMode, 'Home');
-  assert.strictEqual(created.durationMin, 45);
 }
 
-// 6. Staff cannot add tasks for others or view others' logs
-sessionEmail = 'tejal@wellnessvibe.com';
-boot = ctx.getBootstrap('', false);
-assert.strictEqual(boot.user.canManageAll, false);
+// 7. Staff (Tanvi) login & isolation
+const tanviBoot = ctx.login('tanvi@wellnessvibe.com', 'tanvi');
+assert.strictEqual(tanviBoot.user.role, 'Staff');
+assert.strictEqual(tanviBoot.user.canManageAll, false);
 assert.throws(() => ctx.saveTask({
-  employeeEmail: 'tanvi@wellnessvibe.com',
+  employeeEmail: 'tejal@wellnessvibe.com',
   date: '2026-12-05',
   activity: 'Unauthorized',
   durationMin: 30,
   status: 'Done',
-}), /Only HR, PC, or Admin/);
-assert.throws(() => ctx.getLogs({ preset: 'all', email: 'tanvi@wellnessvibe.com' }), /only see your own/);
+}, tanviBoot.token), /Only HR, PC, EA, or Admin/);
+assert.throws(() => ctx.getLogs({ preset: 'all', email: 'tejal@wellnessvibe.com' }, tanviBoot.token), /only see your own/);
 
-// 7. Overall + Office/Home dashboard & filter verification
-sessionEmail = 'pc@wellnessvibe.com';
-const dashAll = ctx.getDashboard({ preset: 'all' });
-assert.strictEqual(dashAll.tiles.totalMin, 90 + 90 + 120 + 45 + 45);
+// Password change in Sheet immediately revokes existing token
+const tanviRowIdx = usersSheetRows.findIndex(r => r[0] === 'tanvi@wellnessvibe.com');
+usersSheetRows[tanviRowIdx][4] = 'tanvi-new';
+ctx._usersCache = null;
+assert.strictEqual(ctx.getBootstrap(tanviBoot.token).needsLogin, true);
+assert.throws(() => ctx.getLogs({ preset: 'all' }, tanviBoot.token), /AUTH_REQUIRED/);
+
+// 8. Overall + Office/Home dashboard verification (using Ninad Admin token)
+const dashAll = ctx.getDashboard({ preset: 'all' }, tokens['wellnessvibeit@gmail.com']);
+assert.strictEqual(dashAll.tiles.totalMin, 90 + 90 + 120 + 30 + 30 + 30);
 assert.strictEqual(dashAll.tiles.officeMin, 90);
-assert.strictEqual(dashAll.tiles.homeMin, 90 + 45 + 45);
+assert.strictEqual(dashAll.tiles.homeMin, 90 + 30 + 30 + 30);
 assert.strictEqual(dashAll.tiles.additionalMin, 90);
-assert.strictEqual(dashAll.employees.find(e => e.email === 'tejal@wellnessvibe.com').officeMin, 90);
-assert.strictEqual(dashAll.employees.find(e => e.email === 'tejal@wellnessvibe.com').homeMin, 180);
 
-const logsHome = ctx.getLogs({ preset: 'all', workMode: 'Home' });
-assert.strictEqual(logsHome.total, 3);
+const logsHome = ctx.getLogs({ preset: 'all', workMode: 'Home' }, tokens['ea@wellnessvibe.com']);
+assert.strictEqual(logsHome.total, 4);
 assert.strictEqual(logsHome.homeMin, 180);
-assert.strictEqual(logsHome.officeMin, 0);
 
-// 8. Verify synced preview mockup (docs/mockup/index.html)
+// 9. Sheet-menu admin helper still works via Session email
+sessionEmail = 'tech@wellnessvibe.com';
+assert.strictEqual(ctx.requireSheetAdmin_().isAdmin, true);
+
+// 10. Verify synced preview mockup (docs/mockup/index.html)
 const mockupHtml = fs.readFileSync(path.join(rootDir, 'docs', 'mockup', 'index.html'), 'utf8');
 assert(!mockupHtml.includes('<?'), 'Found unreplaced Apps Script template syntax in docs/mockup/index.html');
 const scripts = [...mockupHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 assert.strictEqual(scripts.length, 3, 'Mockup should contain 3 inline scripts');
 scripts.forEach((code, idx) => new vm.Script(code, { filename: `mockup-script-${idx}` }));
 
-// Execute mockup backend script (scripts[1]) in a minimal browser stub to verify zero runtime errors
+const storeMem = {};
 const mockupWin = {
-  location: { search: '?case=hr-add-other', hash: '', reload() {} },
-  sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
-  localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+  location: { search: '?case=ea-manali', hash: '', reload() {} },
+  sessionStorage: { getItem: (k) => storeMem[k] || null, setItem: (k, v) => { storeMem[k] = v; }, removeItem: (k) => { delete storeMem[k]; } },
+  localStorage: { getItem: (k) => storeMem['ls_' + k] || null, setItem: (k, v) => { storeMem['ls_' + k] = v; }, removeItem: (k) => { delete storeMem['ls_' + k]; } },
   history: { replaceState() {} },
   google: null,
 };
 const mockupDoc = { addEventListener() {} };
-const mCtx = vm.createContext({ window: mockupWin, document: mockupDoc, setTimeout, clearTimeout, setInterval, clearInterval });
+const mCtx = vm.createContext({ window: mockupWin, document: mockupDoc, setTimeout, clearTimeout, setInterval, clearInterval, btoa, atob });
 mCtx.window.window = mockupWin;
 vm.runInContext(scripts[1], mCtx, { filename: 'mockup-backend' });
-assert.ok(mCtx.window.google && mCtx.window.google.script && mCtx.window.google.script.run, 'Mockup google.script.run polyfill missing');
+assert.ok(storeMem['ls_wv_worktracker_token'], 'Mockup case ea-manali should seed auth token');
 
 await new Promise((resolve, reject) => {
   mCtx.window.google.script.run
     .withSuccessHandler(res => {
       try {
-        assert.strictEqual(res.user.role, 'HR');
+        assert.strictEqual(res.user.email, 'ea@wellnessvibe.com');
+        assert.strictEqual(res.user.name, 'Manali');
+        assert.strictEqual(res.user.role, 'EA');
         assert.strictEqual(res.user.canManageAll, true);
-        assert.ok(res.employees.length >= 5);
         resolve();
       } catch (e) { reject(e); }
     })
     .withFailureHandler(reject)
-    .getBootstrap('', false);
+    .getBootstrap(storeMem['ls_wv_worktracker_token']);
 });
 
-console.log(`ALL TESTS PASSED (${gsFiles.length} .gs files, app.js.html, Office/Home/HR/PC flows, and synced mockup)`);
+console.log(`ALL TESTS PASSED (${gsFiles.length} .gs files, ID+password auth, EA/HR/PC/Admin/Staff, auto-seeding, and synced mockup)`);

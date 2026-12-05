@@ -29,15 +29,17 @@ The UI in `src/index.html`, `src/styles.html`, `src/app.js.html`, and `src/denie
 
 The preview mockup is generated directly from `src/` via `node scripts/sync-mockup.mjs` and embeds the real HTML, CSS, client JS, and Apps Script `.gs` validation/dashboard/auth logic against an in-browser mock `google.script.run` layer.
 
-Open `docs/mockup/index.html` in any browser to inspect all 9 cases:
-1. Open link — Employee Profile Picker
-2. Staff (`Tejal`) — Add Task & My Logs
-3. HR — Add Task for Any Employee & Team Logs
-4. PC — Program Coordinator View & Team Dashboard
-5. Admin — Full Office vs Home Dashboard
-6. Edit Imported Row (`TimeNote` & Edit Banner)
-7. Empty Logs & Empty Dashboard States
-8. Denied / Inactive Account
-9. Fresh Setup — Empty Users Tab Fallback
+Open `docs/mockup/index.html` in any browser to inspect all 11 cases:
+1. Sign In Screen (ID & Password + demo credentials reference)
+2. Staff (`Tanvi`) — Add Task & My Logs
+3. Staff (`Tejal`) — Historical Prefilled Logs
+4. HR (`Neha`) — Add Task for Any Employee & Team Logs
+5. PC (`Pooja` · Process Coordinator) — Team Dashboard
+6. EA (`Manali` · Executive Assistant) — Team Logs
+7. Admin (`Kalpesh`) — Full Office vs Home Dashboard
+8. Admin (`Ninad`) — Full Team Overview
+9. Edit Imported Row (`TimeNote` & Edit Banner)
+10. Empty Logs & Empty Dashboard States
+11. Inactive Account Sign-In Error (`former@wellnessvibe.com`)
 
 Plus **Mobile 390px** viewport toggle, **Day/Night** toggle, **Reset demo data**, and **Hide bar**.

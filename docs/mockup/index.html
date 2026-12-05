@@ -202,7 +202,8 @@
     color: var(--ink-2); cursor: pointer; transition: background .12s, border-color .12s;
   }
   .icon-btn:hover { background: var(--surface-3); border-color: var(--axis); }
-  .pick-card { max-width: 460px; margin: 36px auto 0; }
+  .pick-card { max-width: 440px; margin: 36px auto 0; }
+  .stack-fields { display: flex; flex-direction: column; gap: 12px; }
 
   main { max-width: 1200px; margin: 0 auto; padding: 20px; }
   .view-title { font-size: 21px; font-weight: 650; margin: 4px 0 16px; }
@@ -238,7 +239,7 @@
   /* Time inputs and long <select> options have a built-in minimum width; let them shrink on phones. */
   input, select, textarea { min-width: 0; max-width: 100%; }
   label.field > span.req::after { content: " *"; color: var(--critical); }
-  input[type="text"], input[type="date"], input[type="time"], input[type="number"], input[type="search"], select, textarea {
+  input[type="text"], input[type="password"], input[type="date"], input[type="time"], input[type="number"], input[type="search"], select, textarea {
     width: 100%;
     padding: 8px 10px;
     border: 1px solid var(--axis);
@@ -436,7 +437,7 @@
   }
   .mockup-bar label { display: inline-flex; align-items: center; gap: 6px; color: #A396AB; font-weight: 600; }
   .mockup-bar select {
-    width: auto; min-width: 240px; padding: 4px 8px; font-size: 12.5px;
+    width: auto; min-width: 260px; padding: 4px 8px; font-size: 12.5px;
     background: #2E2535; color: #FFFFFF; border: 1px solid #4E3C58; border-radius: 7px;
   }
   .mockup-bar .m-btn {
@@ -446,6 +447,14 @@
   .mockup-bar .m-btn:hover { background: #3B2F44; }
   .mockup-bar .m-btn[aria-pressed="true"] { background: #6A4472; color: #FFFFFF; border-color: #E6BDEC; }
   .mockup-bar .m-right { margin-left: auto; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .mockup-creds {
+    width: 100%; font-size: 11.5px; color: #CDC5D3;
+    padding-top: 4px; border-top: 1px solid #342A3B;
+  }
+  .mockup-creds code {
+    font-family: var(--f-mono); background: #2E2535; color: #E6BDEC;
+    padding: 1px 5px; border-radius: 4px;
+  }
   .mockup-reopen {
     position: fixed; right: 14px; bottom: 14px; z-index: 95;
     background: #211A26; color: #E6BDEC; border: 1px solid #4E3C58;
@@ -461,7 +470,6 @@
     border-right: 1px solid var(--border);
   }
   body.mockup-mobile main { min-height: calc(100vh - 110px); background: var(--page); }
-  /* Adjust app sticky topbar beneath mockup bar when visible */
   body:not(.mockup-bar-hidden) .topbar { top: 45px; }
   @media (max-width: 720px) { body:not(.mockup-bar-hidden) .topbar { top: 0; } }
 </style>
@@ -475,15 +483,17 @@
   <label for="m-case">
     <span>Case</span>
     <select id="m-case">
-      <option value="profile-picker">1. Open Link — Employee Profile Picker</option>
-      <option value="staff-tejal">2. Staff (Tejal) — Add Task &amp; My Logs</option>
-      <option value="hr-add-other">3. HR — Add Task for Any Employee &amp; Team Logs</option>
-      <option value="pc-coordinator">4. PC — Program Coordinator View &amp; Team Dashboard</option>
-      <option value="admin-overview">5. Admin — Full Office vs Home Dashboard</option>
-      <option value="edit-imported">6. Edit Imported Row (TimeNote &amp; Banner)</option>
-      <option value="empty-logs">7. Empty Logs &amp; Empty Dashboard States</option>
-      <option value="denied-inactive">8. Denied / Inactive Account</option>
-      <option value="no-users">9. Fresh Setup — Empty Users Tab Fallback</option>
+      <option value="login-screen">1. Sign In Screen (ID &amp; Password)</option>
+      <option value="staff-tanvi">2. Staff (Tanvi) — Add Task &amp; My Logs</option>
+      <option value="staff-tejal">3. Staff (Tejal) — Historical Prefilled Logs</option>
+      <option value="hr-neha">4. HR (Neha) — Add Task for Any Employee</option>
+      <option value="pc-pooja">5. PC (Pooja · Process Coordinator) — Team Dashboard</option>
+      <option value="ea-manali">6. EA (Manali · Executive Assistant) — Team Logs</option>
+      <option value="admin-kalpesh">7. Admin (Kalpesh) — Full Office vs Home Dashboard</option>
+      <option value="admin-ninad">8. Admin (Ninad) — Full Team Overview</option>
+      <option value="edit-imported">9. Edit Imported Row (TimeNote &amp; Banner)</option>
+      <option value="empty-logs">10. Empty Logs &amp; Empty Dashboard States</option>
+      <option value="inactive-login">11. Inactive Account Sign-In Error</option>
     </select>
   </label>
   <div class="m-right">
@@ -493,6 +503,16 @@
     <button type="button" class="m-btn" id="m-mobile" aria-pressed="false">Mobile 390px</button>
     <button type="button" class="m-btn" id="m-reset">Reset demo data</button>
     <button type="button" class="m-btn" id="m-hide">Hide bar</button>
+  </div>
+  <div class="mockup-creds">
+    Demo logins (ID / password):
+    <code>tech@wellnessvibe.com</code> / <code>kalpesh</code> (Admin) ·
+    <code>wellnessvibeit@gmail.com</code> / <code>ninad</code> (Admin) ·
+    <code>neha@wellnessvibe.com</code> / <code>neha</code> (HR) ·
+    <code>pc@wellnessvibe.com</code> / <code>pooja</code> (PC) ·
+    <code>ea@wellnessvibe.com</code> / <code>manali</code> (EA) ·
+    <code>tanvi@wellnessvibe.com</code> / <code>tanvi</code> (Staff) ·
+    <code>tejal@wellnessvibe.com</code> / <code>tejal</code> (Staff)
   </div>
 </div>
 <button type="button" class="mockup-reopen" id="m-reopen" hidden>Show mockup cases</button>
@@ -518,19 +538,25 @@
   <main>
     <div class="loading-screen" id="loading">Loading…</div>
 
-    <!-- ============================ PICK USER ============================ -->
-    <section id="view-pick" hidden>
+    <!-- ============================ SIGN IN ============================ -->
+    <section id="view-login" hidden>
       <div class="card pick-card">
-        <h1 class="view-title" style="margin-top:0">Select your profile</h1>
-        <p class="muted" id="pick-desc">Choose your name from the staff list to log tasks and view your work tracker.</p>
-        <form id="pick-form" novalidate>
-          <label class="field">
-            <span>Employee</span>
-            <select id="pick-user" required></select>
-          </label>
-          <div class="form-error" id="pick-error" role="alert" hidden></div>
+        <h1 class="view-title" style="margin-top:0">Sign in</h1>
+        <p class="muted" id="login-desc">Enter your WorkTracker ID (email) and password to continue.</p>
+        <form id="login-form" novalidate>
+          <div class="stack-fields">
+            <label class="field">
+              <span>ID (Email)</span>
+              <input type="text" id="login-id" autocomplete="username" placeholder="e.g. tanvi@wellnessvibe.com" required>
+            </label>
+            <label class="field">
+              <span>Password</span>
+              <input type="password" id="login-pass" autocomplete="current-password" placeholder="Enter your password" required>
+            </label>
+          </div>
+          <div class="form-error" id="login-error" role="alert" hidden></div>
           <div class="form-actions">
-            <button type="submit" class="btn primary" id="pick-btn">Continue</button>
+            <button type="submit" class="btn primary" id="login-btn">Sign in</button>
           </div>
         </form>
       </div>
@@ -750,7 +776,7 @@
   function readCaseParam() {
     var m = /[?#&]case=([a-z0-9-]+)/i.exec(window.location.search + window.location.hash);
     if (m) return m[1];
-    try { return window.sessionStorage.getItem('wv_mockup_case') || 'admin-overview'; } catch (e) { return 'admin-overview'; }
+    try { return window.sessionStorage.getItem('wv_mockup_case') || 'admin-kalpesh'; } catch (e) { return 'admin-kalpesh'; }
   }
   function saveCaseParam(id) {
     try { window.sessionStorage.setItem('wv_mockup_case', id); } catch (e) {}
@@ -760,21 +786,17 @@
   var activeCase = readCaseParam();
   saveCaseParam(activeCase);
 
-  var CASE_SESSION_EMAIL = {
-    'profile-picker': '',
-    'staff-tejal': 'tejal@wellnessvibe.com',
-    'hr-add-other': 'hr@wellnessvibe.com',
-    'pc-coordinator': 'pc@wellnessvibe.com',
-    'admin-overview': 'tech@wellnessvibe.com',
-    'edit-imported': 'tejal@wellnessvibe.com',
-    'empty-logs': 'tejal@wellnessvibe.com',
-    'denied-inactive': 'former@wellnessvibe.com',
-    'no-users': '',
+  var CASE_CREDS = {
+    'staff-tanvi': ['tanvi@wellnessvibe.com', 'tanvi'],
+    'staff-tejal': ['tejal@wellnessvibe.com', 'tejal'],
+    'hr-neha': ['neha@wellnessvibe.com', 'neha'],
+    'pc-pooja': ['pc@wellnessvibe.com', 'pooja'],
+    'ea-manali': ['ea@wellnessvibe.com', 'manali'],
+    'admin-kalpesh': ['tech@wellnessvibe.com', 'kalpesh'],
+    'admin-ninad': ['wellnessvibeit@gmail.com', 'ninad'],
+    'edit-imported': ['tejal@wellnessvibe.com', 'tejal'],
+    'empty-logs': ['tanvi@wellnessvibe.com', 'tanvi'],
   };
-
-  if (activeCase === 'profile-picker' || activeCase === 'no-users') {
-    try { window.localStorage.removeItem('wv_worktracker_user_email'); } catch (e) {}
-  }
 
   function isoDaysAgo(days) {
     var d = new Date();
@@ -793,19 +815,20 @@
   }
 
   function seedUsers() {
-    if (activeCase === 'no-users') return [];
     return [
-      { email: 'tech@wellnessvibe.com', name: 'Tech Admin', role: 'Admin', active: true },
-      { email: 'hr@wellnessvibe.com', name: 'Riya (HR)', role: 'HR', active: true },
-      { email: 'pc@wellnessvibe.com', name: 'Maulie (PC)', role: 'PC', active: true },
-      { email: 'tejal@wellnessvibe.com', name: 'Tejal', role: 'Staff', active: true },
-      { email: 'tanvi@wellnessvibe.com', name: 'Tanvi', role: 'Staff', active: true },
-      { email: 'former@wellnessvibe.com', name: 'Former Staff', role: 'Staff', active: false },
+      { email: 'tech@wellnessvibe.com', name: 'Kalpesh', role: 'Admin', active: true, password: 'kalpesh' },
+      { email: 'wellnessvibeit@gmail.com', name: 'Ninad', role: 'Admin', active: true, password: 'ninad' },
+      { email: 'neha@wellnessvibe.com', name: 'Neha', role: 'HR', active: true, password: 'neha' },
+      { email: 'pc@wellnessvibe.com', name: 'Pooja', role: 'PC', active: true, password: 'pooja' },
+      { email: 'ea@wellnessvibe.com', name: 'Manali', role: 'EA', active: true, password: 'manali' },
+      { email: 'tanvi@wellnessvibe.com', name: 'Tanvi', role: 'Staff', active: true, password: 'tanvi' },
+      { email: 'tejal@wellnessvibe.com', name: 'Tejal', role: 'Staff', active: true, password: 'tejal' },
+      { email: 'former@wellnessvibe.com', name: 'Former Staff', role: 'Staff', active: false, password: 'former' },
     ];
   }
 
   function seedLogs() {
-    if (activeCase === 'empty-logs' || activeCase === 'no-users') return [];
+    if (activeCase === 'empty-logs') return [];
     var rows = [
       {
         id: 'mock-1', email: 'tejal@wellnessvibe.com', name: 'Tejal',
@@ -824,78 +847,70 @@
         notes: 'Hosted evening batch from home.', timeNote: '', source: 'WebApp', deleted: false, importKey: '',
       },
       {
-        id: 'mock-3', email: 'tejal@wellnessvibe.com', name: 'Tejal',
-        date: isoDaysAgo(1), activity: 'Calendly booking & customer follow-up calls',
+        id: 'mock-3', email: 'tanvi@wellnessvibe.com', name: 'Tanvi',
+        date: isoDaysAgo(0), activity: 'Calendly booking & customer follow-up calls',
         withWhom: 'Independently', department: 'CST', category: 'Calendar / Calendly Setup',
-        status: 'Done', startTime: '11:30', endTime: '13:00', durationMin: 90,
+        status: 'Done', startTime: '11:30', endTime: '13:30', durationMin: 120,
         isAdditional: false, workMode: 'Office', value: 'LV', smartOffice: '',
         notes: '', timeNote: '', source: 'WebApp', deleted: false, importKey: '',
       },
       {
-        id: 'mock-4', email: 'tejal@wellnessvibe.com', name: 'Tejal',
+        id: 'mock-4', email: 'tanvi@wellnessvibe.com', name: 'Tanvi',
         date: isoDaysAgo(2), activity: 'Early morning CLC Mentoring prep & workbook updates',
-        withWhom: 'Tanvi', department: 'CLC', category: 'CLC / Mentoring - Prep',
+        withWhom: 'Tejal', department: 'CLC', category: 'CLC / Mentoring - Prep',
         status: 'WIP', startTime: '06:30', endTime: '08:15', durationMin: 105,
         isAdditional: true, workMode: 'Home', value: 'HV', smartOffice: 'Done',
         notes: 'Logged early morning prep before normal shift.', timeNote: '', source: 'WebApp', deleted: false, importKey: '',
       },
       {
-        id: 'mock-5', email: 'tanvi@wellnessvibe.com', name: 'Tanvi',
-        date: isoDaysAgo(1), activity: 'Mission Lehar school visit coordination & attendance audit',
-        withWhom: 'Maulie & School Principal', department: 'BM - ML', category: 'Mission Lehar - School Visit',
+        id: 'mock-5', email: 'pc@wellnessvibe.com', name: 'Pooja',
+        date: isoDaysAgo(1), activity: 'Mission Lehar process audit & school visit schedule',
+        withWhom: 'Manali & School Principal', department: 'BM - ML', category: 'Mission Lehar - School Visit',
         status: 'Done', startTime: '09:30', endTime: '13:30', durationMin: 240,
         isAdditional: false, workMode: 'Field', value: 'HV', smartOffice: '',
-        notes: 'Added by PC during weekly sync.', timeNote: '', source: 'WebApp', deleted: false, importKey: '',
+        notes: 'Logged by Pooja (PC).', timeNote: '', source: 'WebApp', deleted: false, importKey: '',
       },
       {
-        id: 'mock-6', email: 'tanvi@wellnessvibe.com', name: 'Tanvi',
-        date: isoDaysAgo(3), activity: 'CST call audit & induction review for new joinee',
-        withWhom: 'Riya (HR)', department: 'HR', category: 'CST Guidance / Training / Audit',
-        status: 'Follow up', startTime: '15:00', endTime: '17:00', durationMin: 120,
-        isAdditional: false, workMode: 'Office', value: 'HV', smartOffice: '',
-        notes: 'Scheduled follow-up with HR.', timeNote: '', source: 'WebApp', deleted: false, importKey: '',
-      },
-      {
-        id: 'mock-7', email: 'pc@wellnessvibe.com', name: 'Maulie (PC)',
-        date: isoDaysAgo(4), activity: 'Mission Lehar weekly review & curriculum tracking',
-        withWhom: 'Tejal & Tanvi', department: 'BM - ML', category: 'Mission Lehar - Weekly Meeting',
+        id: 'mock-6', email: 'ea@wellnessvibe.com', name: 'Manali',
+        date: isoDaysAgo(3), activity: 'Executive calendar coordination & weekly leadership review',
+        withWhom: 'Kalpesh & Ninad', department: 'CST', category: 'Review Meeting',
         status: 'Done', startTime: '14:00', endTime: '16:00', durationMin: 120,
-        isAdditional: false, workMode: 'Online', value: 'HV', smartOffice: '',
-        notes: '', timeNote: '', source: 'WebApp', deleted: false, importKey: '',
+        isAdditional: false, workMode: 'Home', value: 'HV', smartOffice: '',
+        notes: 'Coordinated weekly review across teams.', timeNote: '', source: 'WebApp', deleted: false, importKey: '',
       },
       {
-        id: 'mock-8', email: 'hr@wellnessvibe.com', name: 'Riya (HR)',
-        date: isoDaysAgo(5), activity: 'Candidate screening & CST onboarding interviews',
-        withWhom: 'Vaibhavji', department: 'HR', category: 'Interviews',
+        id: 'mock-7', email: 'neha@wellnessvibe.com', name: 'Neha',
+        date: isoDaysAgo(4), activity: 'Candidate interviews & CST onboarding induction',
+        withWhom: 'Tanvi', department: 'HR', category: 'Interviews',
         status: 'Done', startTime: '10:30', endTime: '13:00', durationMin: 150,
         isAdditional: false, workMode: 'Office', value: 'HV', smartOffice: '',
         notes: '', timeNote: '', source: 'WebApp', deleted: false, importKey: '',
       },
       {
-        id: 'mock-9', email: 'tejal@wellnessvibe.com', name: 'Tejal',
+        id: 'mock-8', email: 'tejal@wellnessvibe.com', name: 'Tejal',
         date: isoDaysAgo(10), activity: 'Office work related to Voice Scan - Booking Calendars & zoom links',
         withWhom: 'Independently', department: 'CST', category: 'Voice Scan - Follow-up / Booking',
         status: 'Done', startTime: '', endTime: '', durationMin: 0,
         isAdditional: false, workMode: '', value: '', smartOffice: '',
         notes: 'Original category: Voice Scan Scheduling · Original time: Full day', timeNote: 'no time recorded',
-        source: 'Import', deleted: false, importKey: 'legacy|Sheet1|sample-9',
+        source: 'Import', deleted: false, importKey: 'legacy|Sheet1|sample-8',
       },
       {
-        id: 'mock-10', email: 'tejal@wellnessvibe.com', name: 'Tejal',
+        id: 'mock-9', email: 'tejal@wellnessvibe.com', name: 'Tejal',
         date: isoDaysAgo(18), activity: 'DGM - First day adding participants & solving Zoom Q&A',
         withWhom: 'Vibhushri & Team', department: 'Webinar', category: 'DGM - Hosting',
         status: 'Done', startTime: '20:00', endTime: '23:00', durationMin: 180,
         isAdditional: true, workMode: 'Home', value: 'HV', smartOffice: 'Done',
         notes: 'Day: Full time · Original time/place: 8 pm to 11 pm', timeNote: '',
-        source: 'Import', deleted: false, importKey: 'legacy|Jan 2026- Tasks|sample-10',
+        source: 'Import', deleted: false, importKey: 'legacy|Jan 2026- Tasks|sample-9',
       },
       {
-        id: 'mock-11', email: 'tejal@wellnessvibe.com', name: 'Tejal',
-        date: isoDaysAgo(35), activity: 'Review meeting & monthly updates across CST & Delivery',
-        withWhom: 'Entire team', department: 'CST', category: 'Review Meeting',
+        id: 'mock-10', email: 'tanvi@wellnessvibe.com', name: 'Tanvi',
+        date: isoDaysAgo(35), activity: 'Monthly CST team review & MIS reporting',
+        withWhom: 'Pooja & Neha', department: 'CST', category: 'Review Meeting',
         status: 'Done', startTime: '11:00', endTime: '13:30', durationMin: 150,
         isAdditional: false, workMode: 'Office', value: 'LV', smartOffice: '',
-        notes: '', timeNote: '', source: 'Import', deleted: false, importKey: 'legacy|Sheet1|sample-11',
+        notes: '', timeNote: '', source: 'WebApp', deleted: false, importKey: '',
       },
     ];
     return rows.map(function (r) {
@@ -920,29 +935,74 @@
 
   var dbLogs = loadStoredLogs();
   var dbUsers = seedUsers();
+  var propsMem = { AUTH_SIGNING_SECRET: 'mockup-signing-secret-v1' };
 
-  // Build isolated Apps Script runtime scope inside the browser.
+  function strToBytes(str) {
+    var out = [];
+    for (var i = 0; i < str.length; i++) out.push(str.charCodeAt(i) & 0xff);
+    return out;
+  }
+  function bytesToStr(bytes) {
+    var out = '';
+    for (var i = 0; i < bytes.length; i++) out += String.fromCharCode(bytes[i] & 0xff);
+    return out;
+  }
+  function b64Web(input) {
+    var raw = typeof input === 'string' ? unescape(encodeURIComponent(input)) : bytesToStr(input);
+    return btoa(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function b64WebDec(str) {
+    var b64 = String(str).replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    return strToBytes(atob(b64));
+  }
+  function simpleDigestBytes(val) {
+    var h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+    var s = String(val);
+    for (var i = 0; i < s.length; i++) {
+      h1 ^= s.charCodeAt(i); h1 = Math.imul(h1, 0x01000193);
+      h2 ^= (s.charCodeAt(i) + i); h2 = Math.imul(h2, 0x85ebca6b);
+    }
+    var arr = [];
+    for (var b = 0; b < 4; b++) arr.push((h1 >>> (b * 8)) & 0xff, (h2 >>> (b * 8)) & 0xff);
+    return arr;
+  }
+
   var gasFn = new Function(
-    'Session', 'Utilities', 'LockService', 'HtmlService',
+    'Session', 'Utilities', 'LockService', 'PropertiesService', 'HtmlService',
     'readUsers_', 'readLists_', 'readLogs_', 'appendLogs_', 'findLogById_', 'writeLogRow_', 'todayIso_',
-    "// --- Config.gs ---\n/**\n * Central configuration: tab names, column headers, enums and seed values.\n * Edit the dropdown values in the \"Lists\" tab of the spreadsheet, not here —\n * DEFAULT_LISTS is only used the first time setup() creates that tab.\n */\n\nvar APP_NAME = 'WellnessVibe WorkTracker';\nvar APP_TZ = 'Asia/Kolkata';\n\nvar SHEETS = {\n  LOGS: 'Logs',\n  USERS: 'Users',\n  LISTS: 'Lists',\n  SETTINGS: 'Settings',\n};\n\nvar LOG_HEADERS = [\n  'ID', 'CreatedAt', 'UpdatedAt', 'Email', 'Name',\n  'Date', 'Day', 'Activity', 'WithWhom', 'Department', 'Category', 'Status',\n  'StartTime', 'EndTime', 'DurationMin', 'IsAdditional', 'WorkMode', 'Value',\n  'SmartOfficeEntry', 'Notes', 'TimeNote', 'Source', 'Deleted', 'ImportKey',\n];\n\nvar USER_HEADERS = ['Email', 'Name', 'Role', 'Active'];\n\nvar ROLES = { ADMIN: 'Admin', HR: 'HR', PC: 'PC', STAFF: 'Staff' };\n\nvar SOURCES = { WEB: 'WebApp', IMPORT: 'Import' };\n\nvar SMART_OFFICE_VALUES = ['Pending', 'Done'];\n\n/** HV/LV/NV = High value / Low value / No value (column M of the old Excel sheet). */\nvar VALUE_OPTIONS = [\n  { value: 'HV', label: 'HV - High value' },\n  { value: 'LV', label: 'LV - Low value' },\n  { value: 'NV', label: 'NV - No value' },\n];\n\nvar LIMITS = {\n  ACTIVITY: 1000,\n  SHORT_TEXT: 300,\n  LIST_VALUE: 120,\n  NOTES: 2000,\n  MAX_DURATION_MIN: 16 * 60,\n  MAX_ROWS_RETURNED: 2000,\n};\n\nvar LIST_KEYS = ['Departments', 'Categories', 'Statuses', 'WorkModes'];\n\nvar DEFAULT_LISTS = {\n  Departments: [\n    'CST', 'Voice Scan', 'Webinar', 'BM', 'BM - ML', 'Nurturing', 'CLC', 'F-24',\n    'Social Media', 'Sales', 'Accounts', 'Automation', 'HR', 'Refund', 'Delivery', 'Other',\n  ],\n  // Core tasks from the \"MIS\" tab of the original Excel log.\n  Categories: [\n    'Voice Scan - Report Reading',\n    'Voice Scan - Follow-up / Booking',\n    'Voice Scan - 6-Month Journey',\n    'CLC / Mentoring - Hosting',\n    'CLC / Mentoring - Prep',\n    'Webinar - Hosting',\n    'Webinar - Prep / Flow Meeting',\n    'DGM - Hosting',\n    'Navel Activation Program',\n    'Nurturing Session',\n    'Review Meeting',\n    'Mission Lehar - School Visit',\n    'Mission Lehar - Weekly Meeting',\n    'BM / ML Follow-ups',\n    'F-24 Coordination',\n    'CST Guidance / Training / Audit',\n    'Tech & Customer Support',\n    'Calendar / Calendly Setup',\n    'Interviews',\n    'Research Paper (Aimlay)',\n    'Kirtan Practice',\n    'Task Sheet / Misc',\n    'Other',\n  ],\n  Statuses: ['Done', 'WIP', 'Follow up'],\n  WorkModes: ['Office', 'Home', 'Field', 'Online'],\n};\n\nvar SETTINGS_DEFAULTS = [\n  ['LegacySheetId', '', 'ID of the old Excel file after opening it as a Google Sheet (the long part of its URL).'],\n  ['LegacyOwnerEmail', '', 'Email of the employee the old Excel log belongs to (e.g. Tejal).'],\n  ['LegacyYear', '2026', 'Year used when an old row has a day and month but no year.'],\n];\n\n\n// --- Util.gs ---\n/**\n * Pure helpers for ISO dates (\"yyyy-MM-dd\") and small formatting jobs.\n * No Apps Script services are used here, so tests/run-tests.js can load this\n * file in Node.\n *\n * ISO dates are calendar days with no timezone. They are converted with\n * Date.UTC so the result never depends on the server's timezone.\n */\n\nvar DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];\nvar MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\n\nfunction pad2_(n) {\n  return (n < 10 ? '0' : '') + n;\n}\n\nfunction isIsoDate_(s) {\n  if (typeof s !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(s)) return false;\n  var p = s.split('-').map(Number);\n  var d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));\n  return d.getUTCFullYear() === p[0] && d.getUTCMonth() === p[1] - 1 && d.getUTCDate() === p[2];\n}\n\nfunction isoToUtc_(s) {\n  var p = s.split('-').map(Number);\n  return new Date(Date.UTC(p[0], p[1] - 1, p[2]));\n}\n\nfunction utcToIso_(d) {\n  return d.getUTCFullYear() + '-' + pad2_(d.getUTCMonth() + 1) + '-' + pad2_(d.getUTCDate());\n}\n\nfunction addDaysIso_(s, n) {\n  var d = isoToUtc_(s);\n  d.setUTCDate(d.getUTCDate() + n);\n  return utcToIso_(d);\n}\n\nfunction dayNameIso_(s) {\n  return DAY_NAMES[isoToUtc_(s).getUTCDay()];\n}\n\n/** Monday of the week containing s. */\nfunction weekStartIso_(s) {\n  var d = isoToUtc_(s);\n  var offset = (d.getUTCDay() + 6) % 7;\n  d.setUTCDate(d.getUTCDate() - offset);\n  return utcToIso_(d);\n}\n\nfunction monthStartIso_(s) {\n  return s.slice(0, 8) + '01';\n}\n\nfunction monthEndIso_(s) {\n  var p = s.split('-').map(Number);\n  return utcToIso_(new Date(Date.UTC(p[0], p[1], 0)));\n}\n\nfunction addMonthsIso_(s, n) {\n  var p = s.split('-').map(Number);\n  return utcToIso_(new Date(Date.UTC(p[0], p[1] - 1 + n, 1)));\n}\n\nfunction daysBetweenIso_(a, b) {\n  return Math.round((isoToUtc_(b).getTime() - isoToUtc_(a).getTime()) / 86400000);\n}\n\n/** \"2026-12-05\" -> \"05 Dec\" */\nfunction formatIsoShort_(s) {\n  var p = s.split('-').map(Number);\n  return pad2_(p[2]) + ' ' + MONTH_SHORT[p[1] - 1];\n}\n\n/** \"2026-12-05\" -> \"Dec 2026\" */\nfunction formatIsoMonth_(s) {\n  var p = s.split('-').map(Number);\n  return MONTH_SHORT[p[1] - 1] + ' ' + p[0];\n}\n\n/** Minutes since midnight -> \"HH:mm\" (wraps past midnight). */\nfunction minutesToHHMM_(m) {\n  if (m == null || isNaN(m)) return '';\n  m = ((Math.round(m) % 1440) + 1440) % 1440;\n  return pad2_(Math.floor(m / 60)) + ':' + pad2_(m % 60);\n}\n\n/** \"HH:mm\" -> minutes since midnight, or null. */\nfunction hhmmToMinutes_(s) {\n  if (typeof s !== 'string') return null;\n  var m = /^(\\d{2}):(\\d{2})$/.exec(s.trim());\n  if (!m) return null;\n  var h = Number(m[1]);\n  var mm = Number(m[2]);\n  if (h > 23 || mm > 59) return null;\n  return h * 60 + mm;\n}\n\n/**\n * Resolves a date-range preset to {from, to} (inclusive ISO dates).\n * \"all\" returns empty strings, which means no limit.\n */\nfunction resolveRange_(preset, todayIso, customFrom, customTo) {\n  switch (preset) {\n    case 'this-week':\n      return { from: weekStartIso_(todayIso), to: todayIso };\n    case 'last-7':\n      return { from: addDaysIso_(todayIso, -6), to: todayIso };\n    case 'this-month':\n      return { from: monthStartIso_(todayIso), to: todayIso };\n    case 'last-month': {\n      var start = addMonthsIso_(todayIso, -1);\n      return { from: start, to: monthEndIso_(start) };\n    }\n    case 'last-3-months':\n      return { from: addMonthsIso_(todayIso, -2), to: todayIso };\n    case 'this-year':\n      return { from: todayIso.slice(0, 4) + '-01-01', to: todayIso };\n    case 'all':\n      return { from: '', to: '' };\n    case 'custom': {\n      var from = isIsoDate_(customFrom) ? customFrom : '';\n      var to = isIsoDate_(customTo) ? customTo : '';\n      if (from && to && from > to) {\n        var t = from;\n        from = to;\n        to = t;\n      }\n      return { from: from, to: to };\n    }\n    default:\n      return { from: monthStartIso_(todayIso), to: todayIso };\n  }\n}\n\n\n// --- TimeParse.gs ---\n/**\n * Time parsing shared by the web form and the legacy import.\n * Pure functions (no Apps Script services) so they can be unit-tested in Node.\n *\n * The old Excel log has times typed by hand: \"6.00 am\", \"3.00 pm,\", \"12.00 noon\",\n * \"4.30\" (no am/pm), \"15 mins\", \"Full day\", day fractions like 0.5416, and\n * ranges like \"From Home - 11.30 to 12.15\". These helpers turn them into\n * minutes since midnight.\n */\n\nvar MAX_TASK_MINUTES = 16 * 60;\n\nfunction normalizeText_(v) {\n  return String(v == null ? '' : v).replace(/\\s+/g, ' ').trim();\n}\n\n/** True for text that is a length of time (\"15 mins\", \"1 hr\") rather than a clock time. */\nfunction isDurationText_(s) {\n  s = normalizeText_(s).toLowerCase();\n  if (!s) return false;\n  if (/\\b(a\\.?m|p\\.?m|noon)\\b|\\d\\s*(am|pm)\\b/.test(s)) return false;\n  return /\\d\\s*(m|min|mins|minute|minutes|h|hr|hrs|hour|hours)\\b/.test(s);\n}\n\n/** \"15 mins\" -> 15, \"1 hr 30 min\" -> 90, \"1.5 hrs\" -> 90. Returns null if nothing found. */\nfunction parseDurationText_(s) {\n  s = normalizeText_(s).toLowerCase();\n  var total = 0;\n  var found = false;\n  var h = /(\\d+(?:\\.\\d+)?)\\s*(?:h|hr|hrs|hour|hours)\\b/.exec(s);\n  if (h) {\n    total += Math.round(parseFloat(h[1]) * 60);\n    found = true;\n  }\n  var m = /(\\d+)\\s*(?:m|min|mins|minute|minutes)\\b/.exec(s);\n  if (m) {\n    total += parseInt(m[1], 10);\n    found = true;\n  }\n  return found && total > 0 ? total : null;\n}\n\n/**\n * Parses one clock time.\n * Returns {min, ambiguous, hour} or null.\n * ambiguous = true when there is no am/pm and the hour could be morning or evening\n * (for example \"4.30\"). In that case min is the morning reading.\n */\nfunction parseClock_(raw) {\n  if (raw == null || raw === '') return null;\n\n  if (Object.prototype.toString.call(raw) === '[object Date]') {\n    if (isNaN(raw.getTime())) return null;\n    return { min: raw.getHours() * 60 + raw.getMinutes(), ambiguous: false, hour: raw.getHours() };\n  }\n\n  if (typeof raw === 'number') {\n    if (raw >= 0 && raw < 1) return fractionToClock_(raw);\n    return hourDotMinute_(Math.floor(raw), Math.round((raw - Math.floor(raw)) * 100), null);\n  }\n\n  var s = normalizeText_(raw).toLowerCase().replace(/[,;]+$/, '').trim();\n  if (!s) return null;\n  if (isDurationText_(s)) return null;\n\n  // A bare number: below 1 is a day fraction (0.5 = 12:00), otherwise H.MM.\n  if (/^\\d+(\\.\\d+)?$/.test(s)) {\n    var n = parseFloat(s);\n    if (n < 1 && s.indexOf('.') !== -1) return fractionToClock_(n);\n    var parts = s.split('.');\n    return hourDotMinute_(parseInt(parts[0], 10), parts[1] ? minutePart_(parts[1]) : 0, null);\n  }\n\n  // Machine formats from spreadsheet display values: \"13:30\", \"09:00:00\", \"1:30:00 PM\".\n  var machine = /^(\\d{1,2}):(\\d{2})(:\\d{2})?\\s*(am|pm)?$/.exec(s);\n  if (machine) {\n    var mh = parseInt(machine[1], 10);\n    var mm = parseInt(machine[2], 10);\n    if (machine[4]) return hourDotMinute_(mh, mm, machine[4]);\n    var looks24h = machine[3] || machine[1].length === 2;\n    var c = hourDotMinute_(mh, mm, null);\n    if (c && looks24h) c.ambiguous = false;\n    return c;\n  }\n\n  var t = /(\\d{1,2})(?:\\s*[.:]\\s*(\\d{1,2}))?\\s*(a\\.?\\s?m\\.?|p\\.?\\s?m\\.?|noon|midnight)?/.exec(s);\n  if (!t) return null;\n  var mer = t[3] ? t[3].replace(/[.\\s]/g, '') : null;\n  return hourDotMinute_(parseInt(t[1], 10), t[2] ? minutePart_(t[2]) : 0, mer);\n}\n\n/** \"3\" -> 30 (from \"4.3\" meaning 4:30), \"05\" -> 5, \"30\" -> 30 */\nfunction minutePart_(str) {\n  return str.length === 1 ? parseInt(str, 10) * 10 : parseInt(str, 10);\n}\n\nfunction fractionToClock_(f) {\n  var min = Math.round(f * 1440) % 1440;\n  return { min: min, ambiguous: false, hour: Math.floor(min / 60) };\n}\n\nfunction hourDotMinute_(h, m, mer) {\n  if (isNaN(h) || isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) return null;\n  if (mer === 'noon') return h === 12 || h === 0 ? { min: 720 + m, ambiguous: false, hour: 12 } : null;\n  if (mer === 'midnight') return { min: m, ambiguous: false, hour: 0 };\n  if (mer === 'am' || mer === 'pm') {\n    if (h > 12) return { min: h * 60 + m, ambiguous: false, hour: h };\n    var hh = h % 12 + (mer === 'pm' ? 12 : 0);\n    return { min: hh * 60 + m, ambiguous: false, hour: hh };\n  }\n  if (h === 0 || h > 12) return { min: h * 60 + m, ambiguous: false, hour: h };\n  return { min: h * 60 + m, ambiguous: true, hour: h };\n}\n\n/** Possible minute values for a parsed clock: \"4.30\" could be 04:30 or 16:30. */\nfunction clockCandidates_(c) {\n  if (!c.ambiguous || c.hour === 12) return [c.min];\n  return [c.min, c.min + 720];\n}\n\n/** Best guess for a lone time with no am/pm: 1-6 -> pm, 7-11 -> am, 12 -> noon. */\nfunction guessWorkdayClock_(c) {\n  if (!c.ambiguous) return c.min;\n  if (c.hour >= 1 && c.hour <= 6) return c.min + 720;\n  return c.min;\n}\n\n/**\n * Resolves a start/end pair into minutes.\n * Returns {startMin, endMin, durationMin, crossesMidnight, note}.\n * note is '' when the result is trusted, otherwise one of:\n *   'duration only', 'no time recorded', 'start time missing',\n *   'end time missing', 'check times'\n */\nfunction resolveTimes_(startRaw, endRaw) {\n  var out = { startMin: null, endMin: null, durationMin: 0, crossesMidnight: false, note: '' };\n\n  if (typeof startRaw === 'string' && isDurationText_(startRaw) && (endRaw == null || normalizeText_(endRaw) === '')) {\n    var d = parseDurationText_(startRaw);\n    if (d) {\n      out.durationMin = d;\n      out.note = 'duration only';\n      return out;\n    }\n  }\n\n  var s = parseClock_(startRaw);\n  var e = parseClock_(endRaw);\n\n  if (!s && !e) {\n    out.note = 'no time recorded';\n    return out;\n  }\n  if (!s || !e) {\n    if (s) out.startMin = guessWorkdayClock_(s);\n    if (e) out.endMin = guessWorkdayClock_(e);\n    out.note = s ? 'end time missing' : 'start time missing';\n    return out;\n  }\n\n  var sMin;\n  var eMin;\n  if (!s.ambiguous && !e.ambiguous) {\n    sMin = s.min;\n    eMin = e.min;\n  } else if (!s.ambiguous) {\n    sMin = s.min;\n    eMin = pickCandidate_(clockCandidates_(e), function (v) { return v >= sMin; }, 'min');\n  } else if (!e.ambiguous) {\n    eMin = e.min;\n    sMin = pickCandidate_(clockCandidates_(s), function (v) { return v <= eMin; }, 'max');\n  } else {\n    sMin = guessWorkdayClock_(s);\n    eMin = pickCandidate_(clockCandidates_(e), function (v) { return v >= sMin; }, 'min');\n  }\n\n  out.startMin = sMin;\n  out.endMin = eMin;\n  var dur = eMin - sMin;\n  if (dur < 0 && sMin >= 18 * 60 && eMin <= 4 * 60) {\n    dur += 1440;\n    out.crossesMidnight = true;\n  }\n  if (dur <= 0 || dur > MAX_TASK_MINUTES) {\n    out.note = 'check times';\n    return out;\n  }\n  out.durationMin = dur;\n  return out;\n}\n\n/** Picks the smallest ('min') or largest ('max') candidate passing ok(); falls back to the first one. */\nfunction pickCandidate_(cands, ok, mode) {\n  var passing = cands.filter(ok);\n  if (!passing.length) return cands[0];\n  return mode === 'max' ? Math.max.apply(null, passing) : Math.min.apply(null, passing);\n}\n\n/**\n * Parses free text holding a time range, as in the \"Place/ Time\" column of the\n * old \"Jan 2026- Tasks\" tab: \"From Home - 11.30 to 12.15\", \"8 pm to 11 pm\",\n * \"Between 11 am to 9 pm\", \"10 mins\", \"First half\".\n * Returns the resolveTimes_ result plus workMode ('Home', 'Office' or '').\n */\nfunction parseRangeText_(raw) {\n  var s = normalizeText_(raw).toLowerCase();\n  var workMode = /\\bhome\\b/.test(s) ? 'Home' : /\\boffice\\b/.test(s) ? 'Office' : '';\n  // \"3.30 m to 4.00 pm\" -> \"3.30 to 4.00 pm\" (a stray \"m\" typed instead of am/pm)\n  s = s.replace(/(\\d)\\s+m\\b/g, '$1');\n\n  var timeTok = '(\\\\d{1,2}(?:[.:]\\\\d{1,2})?\\\\s*(?:a\\\\.?m\\\\.?|p\\\\.?m\\\\.?|noon)?)';\n  var range = new RegExp(timeTok + '\\\\s*(?:to|till|until|-|–)\\\\s*' + timeTok).exec(s);\n  var result;\n  if (range) {\n    result = resolveTimes_(range[1].trim(), range[2].trim());\n  } else if (isDurationText_(s)) {\n    result = resolveTimes_(s, '');\n  } else {\n    result = { startMin: null, endMin: null, durationMin: 0, crossesMidnight: false, note: 'no time recorded' };\n  }\n  result.workMode = workMode;\n  return result;\n}\n\n\n// --- Validate.gs ---\n/**\n * Input checks and filtering. Pure functions (no Apps Script services) so they\n * can be unit-tested in Node. The server never trusts the browser: every\n * field is re-checked here and access rules are applied here.\n */\n\nfunction cleanText_(v, max) {\n  var s = String(v == null ? '' : v).replace(/\\r\\n?/g, '\\n').trim();\n  return s.length > max ? s.slice(0, max) : s;\n}\n\n/**\n * Validates a task from the form.\n * ctx = {lists, today, existing} where existing is the stored log when editing.\n * Returns the cleaned fields, or throws an Error listing every problem.\n */\nfunction validateTask_(input, ctx) {\n  input = input || {};\n  var lists = ctx.lists || {};\n  var existing = ctx.existing || null;\n  var errors = [];\n\n  var date = String(input.date || '').trim();\n  if (!isIsoDate_(date)) errors.push('Pick a valid date.');\n  else if (date > ctx.today) errors.push('The date can\\'t be in the future.');\n  else if (date < '2020-01-01') errors.push('The date is too far in the past.');\n\n  var activity = cleanText_(input.activity, LIMITS.ACTIVITY);\n  if (!activity) errors.push('Describe the activity.');\n\n  var status = cleanText_(input.status, LIMITS.LIST_VALUE) || 'Done';\n  var statuses = lists.Statuses || [];\n  if (statuses.length && statuses.indexOf(status) === -1 && !(existing && existing.status === status)) {\n    errors.push('Pick a status from the list.');\n  }\n\n  var workMode = cleanText_(input.workMode, LIMITS.LIST_VALUE);\n  var modes = lists.WorkModes || [];\n  if (workMode && modes.length && modes.indexOf(workMode) === -1 && !(existing && existing.workMode === workMode)) {\n    errors.push('Pick a work mode from the list.');\n  }\n\n  var value = cleanText_(input.value, 2).toUpperCase();\n  var allowedValues = VALUE_OPTIONS.map(function (o) { return o.value; });\n  if (value && allowedValues.indexOf(value) === -1) errors.push('Value must be HV, LV or NV.');\n\n  var isAdditional = input.isAdditional === true || input.isAdditional === 'true';\n  var smartOffice = '';\n  if (isAdditional) {\n    smartOffice = SMART_OFFICE_VALUES.indexOf(input.smartOffice) !== -1 ? input.smartOffice : 'Pending';\n  }\n\n  // Time: start + end, or minutes only.\n  var startTime = String(input.startTime || '').trim();\n  var endTime = String(input.endTime || '').trim();\n  var sMin = startTime ? hhmmToMinutes_(startTime) : null;\n  var eMin = endTime ? hhmmToMinutes_(endTime) : null;\n  var durationMin = 0;\n  var timeNote = '';\n  if (startTime && sMin == null) errors.push('Start time is not valid.');\n  if (endTime && eMin == null) errors.push('End time is not valid.');\n\n  if (startTime || endTime) {\n    if (!startTime || !endTime) {\n      errors.push('Enter both a start and an end time, or clear both and enter the minutes.');\n    } else if (sMin != null && eMin != null) {\n      var dur = eMin - sMin;\n      if (dur < 0) dur += 1440; // ends after midnight; the form asks the user to confirm this\n      if (dur === 0) errors.push('Start and end time are the same.');\n      else if (dur > LIMITS.MAX_DURATION_MIN) errors.push('That is more than 16 hours. Check the start and end times.');\n      durationMin = dur;\n    }\n  } else {\n    var rawMin = input.durationMin;\n    var hasMin = rawMin !== '' && rawMin != null;\n    var mins = Number(rawMin);\n    if (hasMin && (!isFinite(mins) || Math.floor(mins) !== mins || mins < 1 || mins > LIMITS.MAX_DURATION_MIN)) {\n      errors.push('Minutes must be a whole number from 1 to ' + LIMITS.MAX_DURATION_MIN + '.');\n    } else if (hasMin) {\n      durationMin = mins;\n    } else if (existing && !(Number(existing.durationMin) > 0)) {\n      // Imported rows without a time can still be edited (e.g. to untick \"additional\").\n      timeNote = existing.timeNote || 'no time recorded';\n    } else {\n      errors.push('Enter a start and end time, or the minutes spent.');\n    }\n  }\n\n  if (errors.length) throw new Error(errors.join(' '));\n\n  return {\n    date: date,\n    day: dayNameIso_(date),\n    activity: activity,\n    withWhom: cleanText_(input.withWhom, LIMITS.SHORT_TEXT),\n    department: cleanText_(input.department, LIMITS.LIST_VALUE),\n    category: cleanText_(input.category, LIMITS.LIST_VALUE),\n    status: status,\n    startTime: startTime,\n    endTime: endTime,\n    durationMin: durationMin,\n    timeNote: timeNote,\n    isAdditional: isAdditional,\n    workMode: workMode,\n    value: value,\n    smartOffice: smartOffice,\n    notes: cleanText_(input.notes, LIMITS.NOTES),\n  };\n}\n\n/**\n * Turns the browser's filter into a safe server-side filter.\n * Staff are always limited to their own email; Admin, HR and PC can view any employee.\n */\nfunction normalizeFilter_(filter, user, today) {\n  filter = filter || {};\n  var requested = String(filter.email || '').trim().toLowerCase();\n  var email;\n  if (user.canManageAll) {\n    email = requested; // '' = everyone\n  } else {\n    if (requested && requested !== user.email) throw new Error('You can only see your own entries.');\n    email = user.email;\n  }\n  return {\n    email: email,\n    range: resolveRange_(String(filter.preset || ''), today, filter.from, filter.to),\n    workMode: cleanText_(filter.workMode, LIMITS.LIST_VALUE),\n    additionalOnly: filter.additionalOnly === true || filter.additionalOnly === 'true',\n    category: cleanText_(filter.category, LIMITS.LIST_VALUE),\n    search: cleanText_(filter.search, 100).toLowerCase(),\n  };\n}\n\nfunction inRange_(date, range) {\n  if (!date) return !range.from && !range.to;\n  if (range.from && date < range.from) return false;\n  if (range.to && date > range.to) return false;\n  return true;\n}\n\nfunction matchesWorkMode_(log, workMode) {\n  if (!workMode) return true;\n  if (workMode === '__unset__') return !log.workMode;\n  return log.workMode === workMode;\n}\n\nfunction matchesFilter_(log, f) {\n  if (f.email && log.email !== f.email) return false;\n  if (!inRange_(log.date, f.range)) return false;\n  if (!matchesWorkMode_(log, f.workMode)) return false;\n  if (f.additionalOnly && !log.isAdditional) return false;\n  if (f.category && log.category !== f.category) return false;\n  if (f.search) {\n    var hay = (log.activity + ' ' + log.withWhom + ' ' + log.notes + ' ' + log.name + ' ' + log.workMode).toLowerCase();\n    if (hay.indexOf(f.search) === -1) return false;\n  }\n  return true;\n}\n\n/** Newest first: date, then start time, then creation time. */\nfunction compareLogsDesc_(a, b) {\n  if (a.date !== b.date) return a.date < b.date ? 1 : -1;\n  if (a.startTime !== b.startTime) return a.startTime < b.startTime ? 1 : -1;\n  if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? 1 : -1;\n  return 0;\n}\n\n/** Plain object for the browser (google.script.run cannot send Date objects). */\nfunction toClient_(log) {\n  return {\n    id: log.id,\n    email: log.email,\n    name: log.name,\n    date: log.date,\n    day: log.day,\n    activity: log.activity,\n    withWhom: log.withWhom,\n    department: log.department,\n    category: log.category,\n    status: log.status,\n    startTime: log.startTime,\n    endTime: log.endTime,\n    durationMin: Number(log.durationMin) || 0,\n    isAdditional: !!log.isAdditional,\n    workMode: log.workMode,\n    value: log.value,\n    smartOffice: log.smartOffice,\n    notes: log.notes,\n    timeNote: log.timeNote,\n    source: log.source,\n  };\n}\n\n\n// --- Dashboard.gs ---\n/**\n * Dashboard totals. Pure functions (no Apps Script services), unit-tested in Node.\n *\n * rows        logs inside the selected date range (already limited to the employee filter)\n * scopedRows  all logs for the same employee filter, used for the fixed\n *             \"this week\" and \"this month\" tiles\n */\n\nvar NOT_SET = 'Not set';\nvar EVERYTHING_ELSE = 'Everything else';\nvar TOP_GROUPS = 10;\n\nfunction sumMinutes_(list) {\n  var t = 0;\n  for (var i = 0; i < list.length; i++) t += Number(list[i].durationMin) || 0;\n  return t;\n}\n\nfunction buildDashboard_(rows, scopedRows, range, today, opts) {\n  opts = opts || {};\n  var office = rows.filter(function (r) { return r.workMode === 'Office'; });\n  var home = rows.filter(function (r) { return r.workMode === 'Home'; });\n  var additional = rows.filter(function (r) { return r.isAdditional; });\n\n  var totalMin = sumMinutes_(rows);\n  var officeMin = sumMinutes_(office);\n  var homeMin = sumMinutes_(home);\n  var additionalMin = sumMinutes_(additional);\n  var otherModeMin = Math.max(0, totalMin - officeMin - homeMin);\n\n  var weekFrom = weekStartIso_(today);\n  var monthFrom = monthStartIso_(today);\n  var thisWeekRows = scopedRows.filter(function (r) { return r.date >= weekFrom && r.date <= today; });\n  var thisMonthRows = scopedRows.filter(function (r) { return r.date >= monthFrom && r.date <= today; });\n\n  var tiles = {\n    totalMin: totalMin,\n    totalCount: rows.length,\n    officeMin: officeMin,\n    officeCount: office.length,\n    homeMin: homeMin,\n    homeCount: home.length,\n    otherModeMin: otherModeMin,\n    additionalMin: additionalMin,\n    additionalCount: additional.length,\n    additionalPct: totalMin ? Math.round((additionalMin / totalMin) * 100) : 0,\n    smartOfficePending: additional.filter(function (r) { return r.smartOffice === 'Pending'; }).length,\n    noTimeCount: rows.filter(function (r) { return !!r.timeNote && !(r.durationMin > 0); }).length,\n    thisWeekTotalMin: sumMinutes_(thisWeekRows),\n    thisWeekOfficeMin: sumMinutes_(thisWeekRows.filter(function (r) { return r.workMode === 'Office'; })),\n    thisWeekHomeMin: sumMinutes_(thisWeekRows.filter(function (r) { return r.workMode === 'Home'; })),\n    thisWeekAdditionalMin: sumMinutes_(thisWeekRows.filter(function (r) { return r.isAdditional; })),\n    thisMonthTotalMin: sumMinutes_(thisMonthRows),\n    thisMonthOfficeMin: sumMinutes_(thisMonthRows.filter(function (r) { return r.workMode === 'Office'; })),\n    thisMonthHomeMin: sumMinutes_(thisMonthRows.filter(function (r) { return r.workMode === 'Home'; })),\n    thisMonthAdditionalMin: sumMinutes_(thisMonthRows.filter(function (r) { return r.isAdditional; })),\n  };\n\n  var resolved = resolveDisplayRange_(rows, range, today);\n\n  return {\n    range: resolved,\n    tiles: tiles,\n    trend: buildTrend_(rows, resolved.from, resolved.to),\n    byCategory: rankedGroups_(rows, 'category'),\n    byDepartment: rankedGroups_(rows, 'department'),\n    byWorkMode: orderedGroups_(rows, 'workMode', opts.workModes || []),\n    byValue: orderedGroups_(rows, 'value', ['HV', 'LV', 'NV']),\n    employees: opts.employees ? employeeTable_(rows, opts.employees) : null,\n    recent: rows.slice().sort(compareLogsDesc_).slice(0, 10).map(toClient_),\n  };\n}\n\n/** Fills in open ends of the range (\"All time\") from the data. */\nfunction resolveDisplayRange_(rows, range, today) {\n  var from = range.from;\n  var to = range.to;\n  if (!from || !to) {\n    var dates = rows.map(function (r) { return r.date; }).filter(Boolean).sort();\n    if (!from) from = dates[0] || today;\n    if (!to) to = dates.length && dates[dates.length - 1] > today ? dates[dates.length - 1] : today;\n  }\n  return { from: from, to: to };\n}\n\nfunction trendGranularity_(from, to) {\n  var span = daysBetweenIso_(from, to) + 1;\n  if (span <= 14) return 'day';\n  if (span <= 120) return 'week';\n  return 'month';\n}\n\nfunction bucketKey_(iso, gran) {\n  if (gran === 'day') return iso;\n  if (gran === 'week') return weekStartIso_(iso);\n  return monthStartIso_(iso);\n}\n\nfunction nextBucket_(key, gran) {\n  if (gran === 'day') return addDaysIso_(key, 1);\n  if (gran === 'week') return addDaysIso_(key, 7);\n  return addMonthsIso_(key, 1);\n}\n\nfunction bucketLabel_(key, gran) {\n  return gran === 'month' ? formatIsoMonth_(key) : formatIsoShort_(key);\n}\n\n/** Additional and total minutes per day, week (starting Monday) or month, with empty buckets kept. */\nfunction buildTrend_(rows, from, to) {\n  var gran = trendGranularity_(from, to);\n  var keys = [];\n  var pos = {};\n  var key = bucketKey_(from, gran);\n  var last = bucketKey_(to, gran);\n  while (key <= last && keys.length < 400) {\n    pos[key] = keys.length;\n    keys.push(key);\n    key = nextBucket_(key, gran);\n  }\n  var additionalMin = keys.map(function () { return 0; });\n  var officeMin = keys.map(function () { return 0; });\n  var homeMin = keys.map(function () { return 0; });\n  var otherMin = keys.map(function () { return 0; });\n  var totalMin = keys.map(function () { return 0; });\n  rows.forEach(function (r) {\n    if (!r.date) return;\n    var i = pos[bucketKey_(r.date, gran)];\n    if (i === undefined) return;\n    var m = Number(r.durationMin) || 0;\n    totalMin[i] += m;\n    if (r.workMode === 'Office') officeMin[i] += m;\n    else if (r.workMode === 'Home') homeMin[i] += m;\n    else otherMin[i] += m;\n    if (r.isAdditional) additionalMin[i] += m;\n  });\n  return {\n    granularity: gran,\n    keys: keys,\n    labels: keys.map(function (k) { return bucketLabel_(k, gran); }),\n    officeMin: officeMin,\n    homeMin: homeMin,\n    otherMin: otherMin,\n    additionalMin: additionalMin,\n    totalMin: totalMin,\n  };\n}\n\nfunction groupBy_(list, field) {\n  var map = {};\n  list.forEach(function (r) {\n    var label = String(r[field] || '').trim() || NOT_SET;\n    if (!map[label]) map[label] = { label: label, min: 0, count: 0 };\n    map[label].min += Number(r.durationMin) || 0;\n    map[label].count += 1;\n  });\n  return map;\n}\n\n/** Largest first; past TOP_GROUPS the rest fold into \"Everything else\". */\nfunction rankedGroups_(list, field) {\n  var map = groupBy_(list, field);\n  var groups = Object.keys(map).map(function (k) { return map[k]; });\n  groups.sort(function (a, b) { return b.min - a.min || b.count - a.count || (a.label < b.label ? -1 : 1); });\n  if (groups.length <= TOP_GROUPS) return groups;\n  var head = groups.slice(0, TOP_GROUPS - 1);\n  var tail = groups.slice(TOP_GROUPS - 1);\n  head.push({\n    label: EVERYTHING_ELSE,\n    min: sumMinutes_(tail.map(function (g) { return { durationMin: g.min }; })),\n    count: tail.reduce(function (a, g) { return a + g.count; }, 0),\n    folded: tail.length,\n  });\n  return head;\n}\n\n/**\n * Groups in a fixed order (so each value keeps its colour on every filter),\n * then any unexpected values, then \"Not set\". Zero groups are kept.\n */\nfunction orderedGroups_(list, field, order) {\n  var map = groupBy_(list, field);\n  var out = order.map(function (label) { return map[label] || { label: label, min: 0, count: 0 }; });\n  Object.keys(map).sort().forEach(function (label) {\n    if (order.indexOf(label) === -1 && label !== NOT_SET) out.push(map[label]);\n  });\n  out.push(map[NOT_SET] || { label: NOT_SET, min: 0, count: 0 });\n  return out;\n}\n\n/** One row per employee: registered active users plus anyone who appears in the data. */\nfunction employeeTable_(rows, users) {\n  var map = {};\n  users.forEach(function (u) {\n    if (u.active) map[u.email] = { email: u.email, name: u.name, role: u.role || '', officeMin: 0, homeMin: 0, additionalMin: 0, totalMin: 0, additionalCount: 0, totalCount: 0, pending: 0 };\n  });\n  rows.forEach(function (r) {\n    if (!map[r.email]) map[r.email] = { email: r.email, name: r.name || r.email, role: '', officeMin: 0, homeMin: 0, additionalMin: 0, totalMin: 0, additionalCount: 0, totalCount: 0, pending: 0 };\n    var e = map[r.email];\n    var m = Number(r.durationMin) || 0;\n    e.totalMin += m;\n    e.totalCount += 1;\n    if (r.workMode === 'Office') e.officeMin += m;\n    else if (r.workMode === 'Home') e.homeMin += m;\n    if (r.isAdditional) {\n      e.additionalMin += m;\n      e.additionalCount += 1;\n      if (r.smartOffice === 'Pending') e.pending += 1;\n    }\n  });\n  return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) {\n    return b.totalMin - a.totalMin || b.additionalMin - a.additionalMin || (a.name < b.name ? -1 : 1);\n  });\n}\n\n\n// --- Auth.gs ---\n/**\n * Who is using the app.\n *\n * The web app runs as the owner (\"Execute as: Me\") with access set to anyone.\n * When Google provides a signed-in Workspace email via Session.getActiveUser(),\n * that user is matched directly; otherwise (external/anonymous visitors), the\n * user picks an active profile from the Users tab.\n */\n\nfunction currentEmail_() {\n  return String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();\n}\n\nfunction ownerEmail_() {\n  return String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();\n}\n\nfunction canManageAll_(role) {\n  return role === ROLES.ADMIN || role === ROLES.HR || role === ROLES.PC;\n}\n\nfunction toAuthUser_(match, selectionAllowed) {\n  return {\n    email: match.email,\n    name: match.name,\n    role: match.role,\n    isAdmin: match.role === ROLES.ADMIN,\n    canManageAll: canManageAll_(match.role),\n    selectionAllowed: !!selectionAllowed,\n  };\n}\n\n/**\n * Resolves the active user from the Google session, or (when Google hides the\n * visitor's email or an admin switches profiles) from the selected email.\n */\nfunction getCurrentUser_(requestedEmail, forcePicker) {\n  var sessionEmail = currentEmail_();\n  var users = readUsers_();\n  var requested = String(requestedEmail || '').trim().toLowerCase();\n\n  if (sessionEmail) {\n    var sessionMatch = users.filter(function (u) { return u.email === sessionEmail; })[0];\n    if (sessionMatch) {\n      if (!sessionMatch.active) {\n        return { email: sessionEmail, role: null, inactive: true, selectionAllowed: false };\n      }\n      var isSessionAdmin = sessionMatch.role === ROLES.ADMIN;\n      if (!isSessionAdmin) {\n        return toAuthUser_(sessionMatch, false);\n      }\n      if (forcePicker) {\n        return { email: sessionEmail, role: null, selectionAllowed: true };\n      }\n      if (requested && requested !== sessionEmail) {\n        var adminPicked = users.filter(function (u) { return u.email === requested && u.active; })[0];\n        if (adminPicked) return toAuthUser_(adminPicked, true);\n      }\n      return toAuthUser_(sessionMatch, true);\n    }\n  }\n\n  if (forcePicker || !requested) {\n    return { email: sessionEmail, role: null, selectionAllowed: true };\n  }\n  var picked = users.filter(function (u) { return u.email === requested && u.active; })[0];\n  if (!picked) return { email: sessionEmail, role: null, selectionAllowed: true };\n  return toAuthUser_(picked, true);\n}\n\nfunction requireUser_(requestedEmail) {\n  var u = getCurrentUser_(requestedEmail);\n  if (!u.role) {\n    throw new Error(u.inactive\n      ? 'Access denied. Ask an admin to re-enable ' + (u.email || 'your account') + ' in the Users tab.'\n      : 'Select an active employee profile first.');\n  }\n  return u;\n}\n\nfunction requireAdmin_(requestedEmail) {\n  var u = requireUser_(requestedEmail);\n  if (!u.isAdmin) throw new Error('Only admins can do this.');\n  return u;\n}\n\nfunction assertCanEdit_(user, log) {\n  if (!user.canManageAll && log.email !== user.email) {\n    throw new Error('You can only change your own entries.');\n  }\n}\n\n\n// --- Api.gs ---\n/**\n * Functions the web page calls through google.script.run.\n * Every function checks who is calling before touching any data.\n */\n\nfunction activePickerUsers_() {\n  return readUsers_()\n    .filter(function (u) { return u.active; })\n    .map(function (u) { return { email: u.email, name: u.name, role: u.role }; })\n    .sort(function (a, b) { return a.name.localeCompare(b.name) || a.email.localeCompare(b.email); });\n}\n\nfunction getBootstrap(requestedEmail, forcePicker) {\n  var user = getCurrentUser_(requestedEmail, !!forcePicker);\n  if (user.inactive) return { denied: true, email: user.email };\n  var pickerUsers = user.selectionAllowed ? activePickerUsers_() : [];\n  if (!user.role) {\n    return {\n      needsUserSelection: true,\n      appName: APP_NAME,\n      users: pickerUsers,\n    };\n  }\n  var out = {\n    appName: APP_NAME,\n    today: todayIso_(),\n    user: {\n      email: user.email,\n      name: user.name,\n      role: user.role,\n      isAdmin: !!user.isAdmin,\n      canManageAll: !!user.canManageAll,\n      selectionAllowed: !!user.selectionAllowed,\n    },\n    pickerUsers: pickerUsers,\n    lists: readLists_(),\n    valueOptions: VALUE_OPTIONS,\n    smartOfficeValues: SMART_OFFICE_VALUES,\n    employees: [],\n  };\n  if (user.canManageAll) {\n    out.employees = readUsers_().map(function (u) {\n      return { email: u.email, name: u.name, role: u.role, active: u.active };\n    });\n  }\n  return out;\n}\n\nfunction resolveTaskTarget_(user, task, existing) {\n  var requested = task && task.employeeEmail ? String(task.employeeEmail).trim().toLowerCase() : '';\n  if (!user.canManageAll) {\n    if (requested && requested !== user.email) {\n      throw new Error('Only HR, PC, or Admin can add tasks for another employee.');\n    }\n    return { email: user.email, name: user.name };\n  }\n  if (!requested) {\n    return existing ? { email: existing.email, name: existing.name } : { email: user.email, name: user.name };\n  }\n  var match = readUsers_().filter(function (u) { return u.email === requested; })[0];\n  if (!match || (!match.active && (!existing || existing.email !== match.email))) {\n    throw new Error('Pick an active employee from the Users list.');\n  }\n  return { email: match.email, name: match.name };\n}\n\n/** Creates a task, or updates one when task.id is set. Returns the saved task. */\nfunction saveTask(task, actorEmail) {\n  var user = requireUser_(actorEmail || (task && task.actorEmail));\n  var lock = LockService.getScriptLock();\n  lock.waitLock(20000);\n  try {\n    var existing = null;\n    if (task && task.id) {\n      existing = findLogById_(String(task.id));\n      if (!existing || existing.deleted) throw new Error('This entry no longer exists. Refresh the page.');\n      assertCanEdit_(user, existing);\n    }\n    var target = resolveTaskTarget_(user, task, existing);\n    var clean = validateTask_(task, { lists: readLists_(), today: todayIso_(), existing: existing });\n    var now = new Date();\n    var log;\n    if (existing) {\n      log = existing;\n      Object.keys(clean).forEach(function (k) { log[k] = clean[k]; });\n      log.email = target.email;\n      log.name = target.name;\n      log.updatedAt = now;\n      writeLogRow_(log);\n    } else {\n      log = clean;\n      log.id = Utilities.getUuid();\n      log.createdAt = now;\n      log.updatedAt = now;\n      log.email = target.email;\n      log.name = target.name;\n      log.source = SOURCES.WEB;\n      log.deleted = false;\n      log.importKey = '';\n      appendLogs_([log]);\n    }\n    return toClient_(log);\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction deleteTask(id, actorEmail) {\n  var user = requireUser_(actorEmail);\n  var lock = LockService.getScriptLock();\n  lock.waitLock(20000);\n  try {\n    var log = findLogById_(String(id || ''));\n    if (!log || log.deleted) throw new Error('This entry no longer exists. Refresh the page.');\n    assertCanEdit_(user, log);\n    log.deleted = true;\n    log.updatedAt = new Date();\n    writeLogRow_(log);\n    return { ok: true, id: log.id };\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction getLogs(filter, actorEmail) {\n  var user = requireUser_(actorEmail);\n  var f = normalizeFilter_(filter, user, todayIso_());\n  var rows = readLogs_().filter(function (l) { return matchesFilter_(l, f); });\n  rows.sort(compareLogsDesc_);\n  var totalMin = 0;\n  var officeMin = 0;\n  var homeMin = 0;\n  var additionalMin = 0;\n  rows.forEach(function (r) {\n    totalMin += r.durationMin;\n    if (r.workMode === 'Office') officeMin += r.durationMin;\n    else if (r.workMode === 'Home') homeMin += r.durationMin;\n    if (r.isAdditional) additionalMin += r.durationMin;\n  });\n  return {\n    range: f.range,\n    total: rows.length,\n    totalMin: totalMin,\n    officeMin: officeMin,\n    homeMin: homeMin,\n    additionalMin: additionalMin,\n    truncated: rows.length > LIMITS.MAX_ROWS_RETURNED,\n    rows: rows.slice(0, LIMITS.MAX_ROWS_RETURNED).map(toClient_),\n  };\n}\n\nfunction getDashboard(filter, actorEmail) {\n  var user = requireUser_(actorEmail);\n  var today = todayIso_();\n  var f = normalizeFilter_(filter, user, today);\n  var scoped = readLogs_().filter(function (l) {\n    if (f.email && l.email !== f.email) return false;\n    if (!matchesWorkMode_(l, f.workMode)) return false;\n    if (f.additionalOnly && !l.isAdditional) return false;\n    return true;\n  });\n  var inRange = scoped.filter(function (l) { return inRange_(l.date, f.range); });\n  return buildDashboard_(inRange, scoped, f.range, today, {\n    workModes: readLists_().WorkModes,\n    employees: user.canManageAll && !f.email ? readUsers_() : null,\n  });\n}\n" + '\nreturn { getBootstrap: getBootstrap, saveTask: saveTask, deleteTask: deleteTask, getLogs: getLogs, getDashboard: getDashboard };'
+    "// --- Config.gs ---\n/**\n * Central configuration: tab names, column headers, enums and seed values.\n * Edit the dropdown values in the \"Lists\" tab of the spreadsheet, not here —\n * DEFAULT_LISTS is only used the first time setup() creates that tab.\n */\n\nvar APP_NAME = 'WellnessVibe WorkTracker';\nvar APP_TZ = 'Asia/Kolkata';\n\nvar SHEETS = {\n  LOGS: 'Logs',\n  USERS: 'Users',\n  LISTS: 'Lists',\n  SETTINGS: 'Settings',\n};\n\nvar LOG_HEADERS = [\n  'ID', 'CreatedAt', 'UpdatedAt', 'Email', 'Name',\n  'Date', 'Day', 'Activity', 'WithWhom', 'Department', 'Category', 'Status',\n  'StartTime', 'EndTime', 'DurationMin', 'IsAdditional', 'WorkMode', 'Value',\n  'SmartOfficeEntry', 'Notes', 'TimeNote', 'Source', 'Deleted', 'ImportKey',\n];\n\nvar USER_HEADERS = ['Email', 'Name', 'Role', 'Active', 'Password'];\n\nvar ROLES = { ADMIN: 'Admin', HR: 'HR', PC: 'PC', EA: 'EA', STAFF: 'Staff' };\n\nvar SEED_USERS = [\n  { email: 'tech@wellnessvibe.com', name: 'Kalpesh', role: ROLES.ADMIN, active: 'Yes', password: 'kalpesh' },\n  { email: 'wellnessvibeit@gmail.com', name: 'Ninad', role: ROLES.ADMIN, active: 'Yes', password: 'ninad' },\n  { email: 'neha@wellnessvibe.com', name: 'Neha', role: ROLES.HR, active: 'Yes', password: 'neha' },\n  { email: 'pc@wellnessvibe.com', name: 'Pooja', role: ROLES.PC, active: 'Yes', password: 'pooja' },\n  { email: 'ea@wellnessvibe.com', name: 'Manali', role: ROLES.EA, active: 'Yes', password: 'manali' },\n  { email: 'tanvi@wellnessvibe.com', name: 'Tanvi', role: ROLES.STAFF, active: 'Yes', password: 'tanvi' },\n  { email: 'tejal@wellnessvibe.com', name: 'Tejal', role: ROLES.STAFF, active: 'Yes', password: 'tejal' },\n];\n\nvar SOURCES = { WEB: 'WebApp', IMPORT: 'Import' };\n\nvar SMART_OFFICE_VALUES = ['Pending', 'Done'];\n\n/** HV/LV/NV = High value / Low value / No value (column M of the old Excel sheet). */\nvar VALUE_OPTIONS = [\n  { value: 'HV', label: 'HV - High value' },\n  { value: 'LV', label: 'LV - Low value' },\n  { value: 'NV', label: 'NV - No value' },\n];\n\nvar LIMITS = {\n  ACTIVITY: 1000,\n  SHORT_TEXT: 300,\n  LIST_VALUE: 120,\n  NOTES: 2000,\n  MAX_DURATION_MIN: 16 * 60,\n  MAX_ROWS_RETURNED: 2000,\n};\n\nvar LIST_KEYS = ['Departments', 'Categories', 'Statuses', 'WorkModes'];\n\nvar DEFAULT_LISTS = {\n  Departments: [\n    'CST', 'Voice Scan', 'Webinar', 'BM', 'BM - ML', 'Nurturing', 'CLC', 'F-24',\n    'Social Media', 'Sales', 'Accounts', 'Automation', 'HR', 'Refund', 'Delivery', 'Other',\n  ],\n  // Core tasks from the \"MIS\" tab of the original Excel log.\n  Categories: [\n    'Voice Scan - Report Reading',\n    'Voice Scan - Follow-up / Booking',\n    'Voice Scan - 6-Month Journey',\n    'CLC / Mentoring - Hosting',\n    'CLC / Mentoring - Prep',\n    'Webinar - Hosting',\n    'Webinar - Prep / Flow Meeting',\n    'DGM - Hosting',\n    'Navel Activation Program',\n    'Nurturing Session',\n    'Review Meeting',\n    'Mission Lehar - School Visit',\n    'Mission Lehar - Weekly Meeting',\n    'BM / ML Follow-ups',\n    'F-24 Coordination',\n    'CST Guidance / Training / Audit',\n    'Tech & Customer Support',\n    'Calendar / Calendly Setup',\n    'Interviews',\n    'Research Paper (Aimlay)',\n    'Kirtan Practice',\n    'Task Sheet / Misc',\n    'Other',\n  ],\n  Statuses: ['Done', 'WIP', 'Follow up'],\n  WorkModes: ['Office', 'Home', 'Field', 'Online'],\n};\n\nvar SETTINGS_DEFAULTS = [\n  ['LegacySheetId', '', 'ID of the old Excel file after opening it as a Google Sheet (the long part of its URL).'],\n  ['LegacyOwnerEmail', '', 'Email of the employee the old Excel log belongs to (e.g. Tejal).'],\n  ['LegacyYear', '2026', 'Year used when an old row has a day and month but no year.'],\n];\n\n\n// --- Util.gs ---\n/**\n * Pure helpers for ISO dates (\"yyyy-MM-dd\") and small formatting jobs.\n * No Apps Script services are used here, so tests/run-tests.js can load this\n * file in Node.\n *\n * ISO dates are calendar days with no timezone. They are converted with\n * Date.UTC so the result never depends on the server's timezone.\n */\n\nvar DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];\nvar MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\n\nfunction pad2_(n) {\n  return (n < 10 ? '0' : '') + n;\n}\n\nfunction isIsoDate_(s) {\n  if (typeof s !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(s)) return false;\n  var p = s.split('-').map(Number);\n  var d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));\n  return d.getUTCFullYear() === p[0] && d.getUTCMonth() === p[1] - 1 && d.getUTCDate() === p[2];\n}\n\nfunction isoToUtc_(s) {\n  var p = s.split('-').map(Number);\n  return new Date(Date.UTC(p[0], p[1] - 1, p[2]));\n}\n\nfunction utcToIso_(d) {\n  return d.getUTCFullYear() + '-' + pad2_(d.getUTCMonth() + 1) + '-' + pad2_(d.getUTCDate());\n}\n\nfunction addDaysIso_(s, n) {\n  var d = isoToUtc_(s);\n  d.setUTCDate(d.getUTCDate() + n);\n  return utcToIso_(d);\n}\n\nfunction dayNameIso_(s) {\n  return DAY_NAMES[isoToUtc_(s).getUTCDay()];\n}\n\n/** Monday of the week containing s. */\nfunction weekStartIso_(s) {\n  var d = isoToUtc_(s);\n  var offset = (d.getUTCDay() + 6) % 7;\n  d.setUTCDate(d.getUTCDate() - offset);\n  return utcToIso_(d);\n}\n\nfunction monthStartIso_(s) {\n  return s.slice(0, 8) + '01';\n}\n\nfunction monthEndIso_(s) {\n  var p = s.split('-').map(Number);\n  return utcToIso_(new Date(Date.UTC(p[0], p[1], 0)));\n}\n\nfunction addMonthsIso_(s, n) {\n  var p = s.split('-').map(Number);\n  return utcToIso_(new Date(Date.UTC(p[0], p[1] - 1 + n, 1)));\n}\n\nfunction daysBetweenIso_(a, b) {\n  return Math.round((isoToUtc_(b).getTime() - isoToUtc_(a).getTime()) / 86400000);\n}\n\n/** \"2026-12-05\" -> \"05 Dec\" */\nfunction formatIsoShort_(s) {\n  var p = s.split('-').map(Number);\n  return pad2_(p[2]) + ' ' + MONTH_SHORT[p[1] - 1];\n}\n\n/** \"2026-12-05\" -> \"Dec 2026\" */\nfunction formatIsoMonth_(s) {\n  var p = s.split('-').map(Number);\n  return MONTH_SHORT[p[1] - 1] + ' ' + p[0];\n}\n\n/** Minutes since midnight -> \"HH:mm\" (wraps past midnight). */\nfunction minutesToHHMM_(m) {\n  if (m == null || isNaN(m)) return '';\n  m = ((Math.round(m) % 1440) + 1440) % 1440;\n  return pad2_(Math.floor(m / 60)) + ':' + pad2_(m % 60);\n}\n\n/** \"HH:mm\" -> minutes since midnight, or null. */\nfunction hhmmToMinutes_(s) {\n  if (typeof s !== 'string') return null;\n  var m = /^(\\d{2}):(\\d{2})$/.exec(s.trim());\n  if (!m) return null;\n  var h = Number(m[1]);\n  var mm = Number(m[2]);\n  if (h > 23 || mm > 59) return null;\n  return h * 60 + mm;\n}\n\n/**\n * Resolves a date-range preset to {from, to} (inclusive ISO dates).\n * \"all\" returns empty strings, which means no limit.\n */\nfunction resolveRange_(preset, todayIso, customFrom, customTo) {\n  switch (preset) {\n    case 'this-week':\n      return { from: weekStartIso_(todayIso), to: todayIso };\n    case 'last-7':\n      return { from: addDaysIso_(todayIso, -6), to: todayIso };\n    case 'this-month':\n      return { from: monthStartIso_(todayIso), to: todayIso };\n    case 'last-month': {\n      var start = addMonthsIso_(todayIso, -1);\n      return { from: start, to: monthEndIso_(start) };\n    }\n    case 'last-3-months':\n      return { from: addMonthsIso_(todayIso, -2), to: todayIso };\n    case 'this-year':\n      return { from: todayIso.slice(0, 4) + '-01-01', to: todayIso };\n    case 'all':\n      return { from: '', to: '' };\n    case 'custom': {\n      var from = isIsoDate_(customFrom) ? customFrom : '';\n      var to = isIsoDate_(customTo) ? customTo : '';\n      if (from && to && from > to) {\n        var t = from;\n        from = to;\n        to = t;\n      }\n      return { from: from, to: to };\n    }\n    default:\n      return { from: monthStartIso_(todayIso), to: todayIso };\n  }\n}\n\n\n// --- TimeParse.gs ---\n/**\n * Time parsing shared by the web form and the legacy import.\n * Pure functions (no Apps Script services) so they can be unit-tested in Node.\n *\n * The old Excel log has times typed by hand: \"6.00 am\", \"3.00 pm,\", \"12.00 noon\",\n * \"4.30\" (no am/pm), \"15 mins\", \"Full day\", day fractions like 0.5416, and\n * ranges like \"From Home - 11.30 to 12.15\". These helpers turn them into\n * minutes since midnight.\n */\n\nvar MAX_TASK_MINUTES = 16 * 60;\n\nfunction normalizeText_(v) {\n  return String(v == null ? '' : v).replace(/\\s+/g, ' ').trim();\n}\n\n/** True for text that is a length of time (\"15 mins\", \"1 hr\") rather than a clock time. */\nfunction isDurationText_(s) {\n  s = normalizeText_(s).toLowerCase();\n  if (!s) return false;\n  if (/\\b(a\\.?m|p\\.?m|noon)\\b|\\d\\s*(am|pm)\\b/.test(s)) return false;\n  return /\\d\\s*(m|min|mins|minute|minutes|h|hr|hrs|hour|hours)\\b/.test(s);\n}\n\n/** \"15 mins\" -> 15, \"1 hr 30 min\" -> 90, \"1.5 hrs\" -> 90. Returns null if nothing found. */\nfunction parseDurationText_(s) {\n  s = normalizeText_(s).toLowerCase();\n  var total = 0;\n  var found = false;\n  var h = /(\\d+(?:\\.\\d+)?)\\s*(?:h|hr|hrs|hour|hours)\\b/.exec(s);\n  if (h) {\n    total += Math.round(parseFloat(h[1]) * 60);\n    found = true;\n  }\n  var m = /(\\d+)\\s*(?:m|min|mins|minute|minutes)\\b/.exec(s);\n  if (m) {\n    total += parseInt(m[1], 10);\n    found = true;\n  }\n  return found && total > 0 ? total : null;\n}\n\n/**\n * Parses one clock time.\n * Returns {min, ambiguous, hour} or null.\n * ambiguous = true when there is no am/pm and the hour could be morning or evening\n * (for example \"4.30\"). In that case min is the morning reading.\n */\nfunction parseClock_(raw) {\n  if (raw == null || raw === '') return null;\n\n  if (Object.prototype.toString.call(raw) === '[object Date]') {\n    if (isNaN(raw.getTime())) return null;\n    return { min: raw.getHours() * 60 + raw.getMinutes(), ambiguous: false, hour: raw.getHours() };\n  }\n\n  if (typeof raw === 'number') {\n    if (raw >= 0 && raw < 1) return fractionToClock_(raw);\n    return hourDotMinute_(Math.floor(raw), Math.round((raw - Math.floor(raw)) * 100), null);\n  }\n\n  var s = normalizeText_(raw).toLowerCase().replace(/[,;]+$/, '').trim();\n  if (!s) return null;\n  if (isDurationText_(s)) return null;\n\n  // A bare number: below 1 is a day fraction (0.5 = 12:00), otherwise H.MM.\n  if (/^\\d+(\\.\\d+)?$/.test(s)) {\n    var n = parseFloat(s);\n    if (n < 1 && s.indexOf('.') !== -1) return fractionToClock_(n);\n    var parts = s.split('.');\n    return hourDotMinute_(parseInt(parts[0], 10), parts[1] ? minutePart_(parts[1]) : 0, null);\n  }\n\n  // Machine formats from spreadsheet display values: \"13:30\", \"09:00:00\", \"1:30:00 PM\".\n  var machine = /^(\\d{1,2}):(\\d{2})(:\\d{2})?\\s*(am|pm)?$/.exec(s);\n  if (machine) {\n    var mh = parseInt(machine[1], 10);\n    var mm = parseInt(machine[2], 10);\n    if (machine[4]) return hourDotMinute_(mh, mm, machine[4]);\n    var looks24h = machine[3] || machine[1].length === 2;\n    var c = hourDotMinute_(mh, mm, null);\n    if (c && looks24h) c.ambiguous = false;\n    return c;\n  }\n\n  var t = /(\\d{1,2})(?:\\s*[.:]\\s*(\\d{1,2}))?\\s*(a\\.?\\s?m\\.?|p\\.?\\s?m\\.?|noon|midnight)?/.exec(s);\n  if (!t) return null;\n  var mer = t[3] ? t[3].replace(/[.\\s]/g, '') : null;\n  return hourDotMinute_(parseInt(t[1], 10), t[2] ? minutePart_(t[2]) : 0, mer);\n}\n\n/** \"3\" -> 30 (from \"4.3\" meaning 4:30), \"05\" -> 5, \"30\" -> 30 */\nfunction minutePart_(str) {\n  return str.length === 1 ? parseInt(str, 10) * 10 : parseInt(str, 10);\n}\n\nfunction fractionToClock_(f) {\n  var min = Math.round(f * 1440) % 1440;\n  return { min: min, ambiguous: false, hour: Math.floor(min / 60) };\n}\n\nfunction hourDotMinute_(h, m, mer) {\n  if (isNaN(h) || isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) return null;\n  if (mer === 'noon') return h === 12 || h === 0 ? { min: 720 + m, ambiguous: false, hour: 12 } : null;\n  if (mer === 'midnight') return { min: m, ambiguous: false, hour: 0 };\n  if (mer === 'am' || mer === 'pm') {\n    if (h > 12) return { min: h * 60 + m, ambiguous: false, hour: h };\n    var hh = h % 12 + (mer === 'pm' ? 12 : 0);\n    return { min: hh * 60 + m, ambiguous: false, hour: hh };\n  }\n  if (h === 0 || h > 12) return { min: h * 60 + m, ambiguous: false, hour: h };\n  return { min: h * 60 + m, ambiguous: true, hour: h };\n}\n\n/** Possible minute values for a parsed clock: \"4.30\" could be 04:30 or 16:30. */\nfunction clockCandidates_(c) {\n  if (!c.ambiguous || c.hour === 12) return [c.min];\n  return [c.min, c.min + 720];\n}\n\n/** Best guess for a lone time with no am/pm: 1-6 -> pm, 7-11 -> am, 12 -> noon. */\nfunction guessWorkdayClock_(c) {\n  if (!c.ambiguous) return c.min;\n  if (c.hour >= 1 && c.hour <= 6) return c.min + 720;\n  return c.min;\n}\n\n/**\n * Resolves a start/end pair into minutes.\n * Returns {startMin, endMin, durationMin, crossesMidnight, note}.\n * note is '' when the result is trusted, otherwise one of:\n *   'duration only', 'no time recorded', 'start time missing',\n *   'end time missing', 'check times'\n */\nfunction resolveTimes_(startRaw, endRaw) {\n  var out = { startMin: null, endMin: null, durationMin: 0, crossesMidnight: false, note: '' };\n\n  if (typeof startRaw === 'string' && isDurationText_(startRaw) && (endRaw == null || normalizeText_(endRaw) === '')) {\n    var d = parseDurationText_(startRaw);\n    if (d) {\n      out.durationMin = d;\n      out.note = 'duration only';\n      return out;\n    }\n  }\n\n  var s = parseClock_(startRaw);\n  var e = parseClock_(endRaw);\n\n  if (!s && !e) {\n    out.note = 'no time recorded';\n    return out;\n  }\n  if (!s || !e) {\n    if (s) out.startMin = guessWorkdayClock_(s);\n    if (e) out.endMin = guessWorkdayClock_(e);\n    out.note = s ? 'end time missing' : 'start time missing';\n    return out;\n  }\n\n  var sMin;\n  var eMin;\n  if (!s.ambiguous && !e.ambiguous) {\n    sMin = s.min;\n    eMin = e.min;\n  } else if (!s.ambiguous) {\n    sMin = s.min;\n    eMin = pickCandidate_(clockCandidates_(e), function (v) { return v >= sMin; }, 'min');\n  } else if (!e.ambiguous) {\n    eMin = e.min;\n    sMin = pickCandidate_(clockCandidates_(s), function (v) { return v <= eMin; }, 'max');\n  } else {\n    sMin = guessWorkdayClock_(s);\n    eMin = pickCandidate_(clockCandidates_(e), function (v) { return v >= sMin; }, 'min');\n  }\n\n  out.startMin = sMin;\n  out.endMin = eMin;\n  var dur = eMin - sMin;\n  if (dur < 0 && sMin >= 18 * 60 && eMin <= 4 * 60) {\n    dur += 1440;\n    out.crossesMidnight = true;\n  }\n  if (dur <= 0 || dur > MAX_TASK_MINUTES) {\n    out.note = 'check times';\n    return out;\n  }\n  out.durationMin = dur;\n  return out;\n}\n\n/** Picks the smallest ('min') or largest ('max') candidate passing ok(); falls back to the first one. */\nfunction pickCandidate_(cands, ok, mode) {\n  var passing = cands.filter(ok);\n  if (!passing.length) return cands[0];\n  return mode === 'max' ? Math.max.apply(null, passing) : Math.min.apply(null, passing);\n}\n\n/**\n * Parses free text holding a time range, as in the \"Place/ Time\" column of the\n * old \"Jan 2026- Tasks\" tab: \"From Home - 11.30 to 12.15\", \"8 pm to 11 pm\",\n * \"Between 11 am to 9 pm\", \"10 mins\", \"First half\".\n * Returns the resolveTimes_ result plus workMode ('Home', 'Office' or '').\n */\nfunction parseRangeText_(raw) {\n  var s = normalizeText_(raw).toLowerCase();\n  var workMode = /\\bhome\\b/.test(s) ? 'Home' : /\\boffice\\b/.test(s) ? 'Office' : '';\n  // \"3.30 m to 4.00 pm\" -> \"3.30 to 4.00 pm\" (a stray \"m\" typed instead of am/pm)\n  s = s.replace(/(\\d)\\s+m\\b/g, '$1');\n\n  var timeTok = '(\\\\d{1,2}(?:[.:]\\\\d{1,2})?\\\\s*(?:a\\\\.?m\\\\.?|p\\\\.?m\\\\.?|noon)?)';\n  var range = new RegExp(timeTok + '\\\\s*(?:to|till|until|-|–)\\\\s*' + timeTok).exec(s);\n  var result;\n  if (range) {\n    result = resolveTimes_(range[1].trim(), range[2].trim());\n  } else if (isDurationText_(s)) {\n    result = resolveTimes_(s, '');\n  } else {\n    result = { startMin: null, endMin: null, durationMin: 0, crossesMidnight: false, note: 'no time recorded' };\n  }\n  result.workMode = workMode;\n  return result;\n}\n\n\n// --- Validate.gs ---\n/**\n * Input checks and filtering. Pure functions (no Apps Script services) so they\n * can be unit-tested in Node. The server never trusts the browser: every\n * field is re-checked here and access rules are applied here.\n */\n\nfunction cleanText_(v, max) {\n  var s = String(v == null ? '' : v).replace(/\\r\\n?/g, '\\n').trim();\n  return s.length > max ? s.slice(0, max) : s;\n}\n\n/**\n * Validates a task from the form.\n * ctx = {lists, today, existing} where existing is the stored log when editing.\n * Returns the cleaned fields, or throws an Error listing every problem.\n */\nfunction validateTask_(input, ctx) {\n  input = input || {};\n  var lists = ctx.lists || {};\n  var existing = ctx.existing || null;\n  var errors = [];\n\n  var date = String(input.date || '').trim();\n  if (!isIsoDate_(date)) errors.push('Pick a valid date.');\n  else if (date > ctx.today) errors.push('The date can\\'t be in the future.');\n  else if (date < '2020-01-01') errors.push('The date is too far in the past.');\n\n  var activity = cleanText_(input.activity, LIMITS.ACTIVITY);\n  if (!activity) errors.push('Describe the activity.');\n\n  var status = cleanText_(input.status, LIMITS.LIST_VALUE) || 'Done';\n  var statuses = lists.Statuses || [];\n  if (statuses.length && statuses.indexOf(status) === -1 && !(existing && existing.status === status)) {\n    errors.push('Pick a status from the list.');\n  }\n\n  var workMode = cleanText_(input.workMode, LIMITS.LIST_VALUE);\n  var modes = lists.WorkModes || [];\n  if (workMode && modes.length && modes.indexOf(workMode) === -1 && !(existing && existing.workMode === workMode)) {\n    errors.push('Pick a work mode from the list.');\n  }\n\n  var value = cleanText_(input.value, 2).toUpperCase();\n  var allowedValues = VALUE_OPTIONS.map(function (o) { return o.value; });\n  if (value && allowedValues.indexOf(value) === -1) errors.push('Value must be HV, LV or NV.');\n\n  var isAdditional = input.isAdditional === true || input.isAdditional === 'true';\n  var smartOffice = '';\n  if (isAdditional) {\n    smartOffice = SMART_OFFICE_VALUES.indexOf(input.smartOffice) !== -1 ? input.smartOffice : 'Pending';\n  }\n\n  // Time: start + end, or minutes only.\n  var startTime = String(input.startTime || '').trim();\n  var endTime = String(input.endTime || '').trim();\n  var sMin = startTime ? hhmmToMinutes_(startTime) : null;\n  var eMin = endTime ? hhmmToMinutes_(endTime) : null;\n  var durationMin = 0;\n  var timeNote = '';\n  if (startTime && sMin == null) errors.push('Start time is not valid.');\n  if (endTime && eMin == null) errors.push('End time is not valid.');\n\n  if (startTime || endTime) {\n    if (!startTime || !endTime) {\n      errors.push('Enter both a start and an end time, or clear both and enter the minutes.');\n    } else if (sMin != null && eMin != null) {\n      var dur = eMin - sMin;\n      if (dur < 0) dur += 1440; // ends after midnight; the form asks the user to confirm this\n      if (dur === 0) errors.push('Start and end time are the same.');\n      else if (dur > LIMITS.MAX_DURATION_MIN) errors.push('That is more than 16 hours. Check the start and end times.');\n      durationMin = dur;\n    }\n  } else {\n    var rawMin = input.durationMin;\n    var hasMin = rawMin !== '' && rawMin != null;\n    var mins = Number(rawMin);\n    if (hasMin && (!isFinite(mins) || Math.floor(mins) !== mins || mins < 1 || mins > LIMITS.MAX_DURATION_MIN)) {\n      errors.push('Minutes must be a whole number from 1 to ' + LIMITS.MAX_DURATION_MIN + '.');\n    } else if (hasMin) {\n      durationMin = mins;\n    } else if (existing && !(Number(existing.durationMin) > 0)) {\n      // Imported rows without a time can still be edited (e.g. to untick \"additional\").\n      timeNote = existing.timeNote || 'no time recorded';\n    } else {\n      errors.push('Enter a start and end time, or the minutes spent.');\n    }\n  }\n\n  if (errors.length) throw new Error(errors.join(' '));\n\n  return {\n    date: date,\n    day: dayNameIso_(date),\n    activity: activity,\n    withWhom: cleanText_(input.withWhom, LIMITS.SHORT_TEXT),\n    department: cleanText_(input.department, LIMITS.LIST_VALUE),\n    category: cleanText_(input.category, LIMITS.LIST_VALUE),\n    status: status,\n    startTime: startTime,\n    endTime: endTime,\n    durationMin: durationMin,\n    timeNote: timeNote,\n    isAdditional: isAdditional,\n    workMode: workMode,\n    value: value,\n    smartOffice: smartOffice,\n    notes: cleanText_(input.notes, LIMITS.NOTES),\n  };\n}\n\n/**\n * Turns the browser's filter into a safe server-side filter.\n * Staff are always limited to their own email; Admin, HR, PC and EA can view any employee.\n */\nfunction normalizeFilter_(filter, user, today) {\n  filter = filter || {};\n  var requested = String(filter.email || '').trim().toLowerCase();\n  var email;\n  if (user.canManageAll) {\n    email = requested; // '' = everyone\n  } else {\n    if (requested && requested !== user.email) throw new Error('You can only see your own entries.');\n    email = user.email;\n  }\n  return {\n    email: email,\n    range: resolveRange_(String(filter.preset || ''), today, filter.from, filter.to),\n    workMode: cleanText_(filter.workMode, LIMITS.LIST_VALUE),\n    additionalOnly: filter.additionalOnly === true || filter.additionalOnly === 'true',\n    category: cleanText_(filter.category, LIMITS.LIST_VALUE),\n    search: cleanText_(filter.search, 100).toLowerCase(),\n  };\n}\n\nfunction inRange_(date, range) {\n  if (!date) return !range.from && !range.to;\n  if (range.from && date < range.from) return false;\n  if (range.to && date > range.to) return false;\n  return true;\n}\n\nfunction matchesWorkMode_(log, workMode) {\n  if (!workMode) return true;\n  if (workMode === '__unset__') return !log.workMode;\n  return log.workMode === workMode;\n}\n\nfunction matchesFilter_(log, f) {\n  if (f.email && log.email !== f.email) return false;\n  if (!inRange_(log.date, f.range)) return false;\n  if (!matchesWorkMode_(log, f.workMode)) return false;\n  if (f.additionalOnly && !log.isAdditional) return false;\n  if (f.category && log.category !== f.category) return false;\n  if (f.search) {\n    var hay = (log.activity + ' ' + log.withWhom + ' ' + log.notes + ' ' + log.name + ' ' + log.workMode).toLowerCase();\n    if (hay.indexOf(f.search) === -1) return false;\n  }\n  return true;\n}\n\n/** Newest first: date, then start time, then creation time. */\nfunction compareLogsDesc_(a, b) {\n  if (a.date !== b.date) return a.date < b.date ? 1 : -1;\n  if (a.startTime !== b.startTime) return a.startTime < b.startTime ? 1 : -1;\n  if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? 1 : -1;\n  return 0;\n}\n\n/** Plain object for the browser (google.script.run cannot send Date objects). */\nfunction toClient_(log) {\n  return {\n    id: log.id,\n    email: log.email,\n    name: log.name,\n    date: log.date,\n    day: log.day,\n    activity: log.activity,\n    withWhom: log.withWhom,\n    department: log.department,\n    category: log.category,\n    status: log.status,\n    startTime: log.startTime,\n    endTime: log.endTime,\n    durationMin: Number(log.durationMin) || 0,\n    isAdditional: !!log.isAdditional,\n    workMode: log.workMode,\n    value: log.value,\n    smartOffice: log.smartOffice,\n    notes: log.notes,\n    timeNote: log.timeNote,\n    source: log.source,\n  };\n}\n\n\n// --- Dashboard.gs ---\n/**\n * Dashboard totals. Pure functions (no Apps Script services), unit-tested in Node.\n *\n * rows        logs inside the selected date range (already limited to the employee filter)\n * scopedRows  all logs for the same employee filter, used for the fixed\n *             \"this week\" and \"this month\" tiles\n */\n\nvar NOT_SET = 'Not set';\nvar EVERYTHING_ELSE = 'Everything else';\nvar TOP_GROUPS = 10;\n\nfunction sumMinutes_(list) {\n  var t = 0;\n  for (var i = 0; i < list.length; i++) t += Number(list[i].durationMin) || 0;\n  return t;\n}\n\nfunction buildDashboard_(rows, scopedRows, range, today, opts) {\n  opts = opts || {};\n  var office = rows.filter(function (r) { return r.workMode === 'Office'; });\n  var home = rows.filter(function (r) { return r.workMode === 'Home'; });\n  var additional = rows.filter(function (r) { return r.isAdditional; });\n\n  var totalMin = sumMinutes_(rows);\n  var officeMin = sumMinutes_(office);\n  var homeMin = sumMinutes_(home);\n  var additionalMin = sumMinutes_(additional);\n  var otherModeMin = Math.max(0, totalMin - officeMin - homeMin);\n\n  var weekFrom = weekStartIso_(today);\n  var monthFrom = monthStartIso_(today);\n  var thisWeekRows = scopedRows.filter(function (r) { return r.date >= weekFrom && r.date <= today; });\n  var thisMonthRows = scopedRows.filter(function (r) { return r.date >= monthFrom && r.date <= today; });\n\n  var tiles = {\n    totalMin: totalMin,\n    totalCount: rows.length,\n    officeMin: officeMin,\n    officeCount: office.length,\n    homeMin: homeMin,\n    homeCount: home.length,\n    otherModeMin: otherModeMin,\n    additionalMin: additionalMin,\n    additionalCount: additional.length,\n    additionalPct: totalMin ? Math.round((additionalMin / totalMin) * 100) : 0,\n    smartOfficePending: additional.filter(function (r) { return r.smartOffice === 'Pending'; }).length,\n    noTimeCount: rows.filter(function (r) { return !!r.timeNote && !(r.durationMin > 0); }).length,\n    thisWeekTotalMin: sumMinutes_(thisWeekRows),\n    thisWeekOfficeMin: sumMinutes_(thisWeekRows.filter(function (r) { return r.workMode === 'Office'; })),\n    thisWeekHomeMin: sumMinutes_(thisWeekRows.filter(function (r) { return r.workMode === 'Home'; })),\n    thisWeekAdditionalMin: sumMinutes_(thisWeekRows.filter(function (r) { return r.isAdditional; })),\n    thisMonthTotalMin: sumMinutes_(thisMonthRows),\n    thisMonthOfficeMin: sumMinutes_(thisMonthRows.filter(function (r) { return r.workMode === 'Office'; })),\n    thisMonthHomeMin: sumMinutes_(thisMonthRows.filter(function (r) { return r.workMode === 'Home'; })),\n    thisMonthAdditionalMin: sumMinutes_(thisMonthRows.filter(function (r) { return r.isAdditional; })),\n  };\n\n  var resolved = resolveDisplayRange_(rows, range, today);\n\n  return {\n    range: resolved,\n    tiles: tiles,\n    trend: buildTrend_(rows, resolved.from, resolved.to),\n    byCategory: rankedGroups_(rows, 'category'),\n    byDepartment: rankedGroups_(rows, 'department'),\n    byWorkMode: orderedGroups_(rows, 'workMode', opts.workModes || []),\n    byValue: orderedGroups_(rows, 'value', ['HV', 'LV', 'NV']),\n    employees: opts.employees ? employeeTable_(rows, opts.employees) : null,\n    recent: rows.slice().sort(compareLogsDesc_).slice(0, 10).map(toClient_),\n  };\n}\n\n/** Fills in open ends of the range (\"All time\") from the data. */\nfunction resolveDisplayRange_(rows, range, today) {\n  var from = range.from;\n  var to = range.to;\n  if (!from || !to) {\n    var dates = rows.map(function (r) { return r.date; }).filter(Boolean).sort();\n    if (!from) from = dates[0] || today;\n    if (!to) to = dates.length && dates[dates.length - 1] > today ? dates[dates.length - 1] : today;\n  }\n  return { from: from, to: to };\n}\n\nfunction trendGranularity_(from, to) {\n  var span = daysBetweenIso_(from, to) + 1;\n  if (span <= 14) return 'day';\n  if (span <= 120) return 'week';\n  return 'month';\n}\n\nfunction bucketKey_(iso, gran) {\n  if (gran === 'day') return iso;\n  if (gran === 'week') return weekStartIso_(iso);\n  return monthStartIso_(iso);\n}\n\nfunction nextBucket_(key, gran) {\n  if (gran === 'day') return addDaysIso_(key, 1);\n  if (gran === 'week') return addDaysIso_(key, 7);\n  return addMonthsIso_(key, 1);\n}\n\nfunction bucketLabel_(key, gran) {\n  return gran === 'month' ? formatIsoMonth_(key) : formatIsoShort_(key);\n}\n\n/** Additional and total minutes per day, week (starting Monday) or month, with empty buckets kept. */\nfunction buildTrend_(rows, from, to) {\n  var gran = trendGranularity_(from, to);\n  var keys = [];\n  var pos = {};\n  var key = bucketKey_(from, gran);\n  var last = bucketKey_(to, gran);\n  while (key <= last && keys.length < 400) {\n    pos[key] = keys.length;\n    keys.push(key);\n    key = nextBucket_(key, gran);\n  }\n  var additionalMin = keys.map(function () { return 0; });\n  var officeMin = keys.map(function () { return 0; });\n  var homeMin = keys.map(function () { return 0; });\n  var otherMin = keys.map(function () { return 0; });\n  var totalMin = keys.map(function () { return 0; });\n  rows.forEach(function (r) {\n    if (!r.date) return;\n    var i = pos[bucketKey_(r.date, gran)];\n    if (i === undefined) return;\n    var m = Number(r.durationMin) || 0;\n    totalMin[i] += m;\n    if (r.workMode === 'Office') officeMin[i] += m;\n    else if (r.workMode === 'Home') homeMin[i] += m;\n    else otherMin[i] += m;\n    if (r.isAdditional) additionalMin[i] += m;\n  });\n  return {\n    granularity: gran,\n    keys: keys,\n    labels: keys.map(function (k) { return bucketLabel_(k, gran); }),\n    officeMin: officeMin,\n    homeMin: homeMin,\n    otherMin: otherMin,\n    additionalMin: additionalMin,\n    totalMin: totalMin,\n  };\n}\n\nfunction groupBy_(list, field) {\n  var map = {};\n  list.forEach(function (r) {\n    var label = String(r[field] || '').trim() || NOT_SET;\n    if (!map[label]) map[label] = { label: label, min: 0, count: 0 };\n    map[label].min += Number(r.durationMin) || 0;\n    map[label].count += 1;\n  });\n  return map;\n}\n\n/** Largest first; past TOP_GROUPS the rest fold into \"Everything else\". */\nfunction rankedGroups_(list, field) {\n  var map = groupBy_(list, field);\n  var groups = Object.keys(map).map(function (k) { return map[k]; });\n  groups.sort(function (a, b) { return b.min - a.min || b.count - a.count || (a.label < b.label ? -1 : 1); });\n  if (groups.length <= TOP_GROUPS) return groups;\n  var head = groups.slice(0, TOP_GROUPS - 1);\n  var tail = groups.slice(TOP_GROUPS - 1);\n  head.push({\n    label: EVERYTHING_ELSE,\n    min: sumMinutes_(tail.map(function (g) { return { durationMin: g.min }; })),\n    count: tail.reduce(function (a, g) { return a + g.count; }, 0),\n    folded: tail.length,\n  });\n  return head;\n}\n\n/**\n * Groups in a fixed order (so each value keeps its colour on every filter),\n * then any unexpected values, then \"Not set\". Zero groups are kept.\n */\nfunction orderedGroups_(list, field, order) {\n  var map = groupBy_(list, field);\n  var out = order.map(function (label) { return map[label] || { label: label, min: 0, count: 0 }; });\n  Object.keys(map).sort().forEach(function (label) {\n    if (order.indexOf(label) === -1 && label !== NOT_SET) out.push(map[label]);\n  });\n  out.push(map[NOT_SET] || { label: NOT_SET, min: 0, count: 0 });\n  return out;\n}\n\n/** One row per employee: registered active users plus anyone who appears in the data. */\nfunction employeeTable_(rows, users) {\n  var map = {};\n  users.forEach(function (u) {\n    if (u.active) map[u.email] = { email: u.email, name: u.name, role: u.role || '', officeMin: 0, homeMin: 0, additionalMin: 0, totalMin: 0, additionalCount: 0, totalCount: 0, pending: 0 };\n  });\n  rows.forEach(function (r) {\n    if (!map[r.email]) map[r.email] = { email: r.email, name: r.name || r.email, role: '', officeMin: 0, homeMin: 0, additionalMin: 0, totalMin: 0, additionalCount: 0, totalCount: 0, pending: 0 };\n    var e = map[r.email];\n    var m = Number(r.durationMin) || 0;\n    e.totalMin += m;\n    e.totalCount += 1;\n    if (r.workMode === 'Office') e.officeMin += m;\n    else if (r.workMode === 'Home') e.homeMin += m;\n    if (r.isAdditional) {\n      e.additionalMin += m;\n      e.additionalCount += 1;\n      if (r.smartOffice === 'Pending') e.pending += 1;\n    }\n  });\n  return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) {\n    return b.totalMin - a.totalMin || b.additionalMin - a.additionalMin || (a.name < b.name ? -1 : 1);\n  });\n}\n\n\n// --- Auth.gs ---\n/**\n * Who is using the app.\n *\n * Web app visitors authenticate with their WorkTracker ID (their email in the\n * Users tab) and Password. Successful sign-in issues a server-signed HMAC\n * session token valid for 7 days; changing a user's password or setting\n * Active = No in the Users tab invalidates existing tokens immediately.\n */\n\nvar SESSION_TTL_MS_ = 7 * 24 * 60 * 60 * 1000;\nvar _ephemeralSecret_ = null;\n\nfunction currentEmail_() {\n  return String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();\n}\n\nfunction ownerEmail_() {\n  return String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();\n}\n\nfunction canManageAll_(role) {\n  return role === ROLES.ADMIN || role === ROLES.HR || role === ROLES.PC || role === ROLES.EA;\n}\n\nfunction toAuthUser_(match) {\n  return {\n    email: match.email,\n    name: match.name,\n    role: match.role,\n    isAdmin: match.role === ROLES.ADMIN,\n    canManageAll: canManageAll_(match.role),\n  };\n}\n\nfunction authSecret_() {\n  try {\n    var props = PropertiesService.getScriptProperties();\n    var sec = props.getProperty('AUTH_SIGNING_SECRET');\n    if (!sec) {\n      sec = Utilities.getUuid() + Utilities.getUuid();\n      props.setProperty('AUTH_SIGNING_SECRET', sec);\n    }\n    return sec;\n  } catch (e) {\n    if (!_ephemeralSecret_) _ephemeralSecret_ = Utilities.getUuid() + Utilities.getUuid();\n    return _ephemeralSecret_;\n  }\n}\n\nfunction constantTimeEqual_(a, b) {\n  a = String(a == null ? '' : a);\n  b = String(b == null ? '' : b);\n  var maxLen = Math.max(a.length, b.length);\n  var diff = a.length ^ b.length;\n  for (var i = 0; i < maxLen; i++) {\n    var ca = i < a.length ? a.charCodeAt(i) : 0;\n    var cb = i < b.length ? b.charCodeAt(i) : 0;\n    diff |= ca ^ cb;\n  }\n  return diff === 0;\n}\n\nfunction passwordTag_(password) {\n  var digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(password || ''));\n  return Utilities.base64EncodeWebSafe(digest).slice(0, 12);\n}\n\nfunction createSessionToken_(user) {\n  var payloadJson = JSON.stringify({\n    e: user.email,\n    x: Date.now() + SESSION_TTL_MS_,\n    p: passwordTag_(user.password),\n  });\n  var payloadB64 = Utilities.base64EncodeWebSafe(payloadJson);\n  var sig = Utilities.computeHmacSha256Signature(payloadB64, authSecret_());\n  return payloadB64 + '.' + Utilities.base64EncodeWebSafe(sig);\n}\n\nfunction verifySessionToken_(token) {\n  if (!token || typeof token !== 'string') return null;\n  var dot = token.indexOf('.');\n  if (dot <= 0) return null;\n  var payloadB64 = token.slice(0, dot);\n  var sigB64 = token.slice(dot + 1);\n  if (!payloadB64 || !sigB64) return null;\n\n  var expectedSig = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(payloadB64, authSecret_()));\n  if (!constantTimeEqual_(sigB64, expectedSig)) return null;\n\n  var payload;\n  try {\n    var jsonStr = Utilities.newBlob(Utilities.base64DecodeWebSafe(payloadB64)).getDataAsString();\n    payload = JSON.parse(jsonStr);\n  } catch (e) {\n    return null;\n  }\n  if (!payload || !payload.e || !payload.x || Number(payload.x) <= Date.now()) return null;\n\n  var email = String(payload.e).trim().toLowerCase();\n  var match = readUsers_().filter(function (u) { return u.email === email; })[0];\n  if (!match || !match.active || !match.password) return null;\n  if (!constantTimeEqual_(String(payload.p || ''), passwordTag_(match.password))) return null;\n  return toAuthUser_(match);\n}\n\nfunction authenticateCredentials_(id, password) {\n  var loginId = String(id || '').trim().toLowerCase();\n  var pass = String(password == null ? '' : password).trim();\n  if (!loginId || !pass) {\n    throw new Error('Enter both your ID (email) and password.');\n  }\n  var match = readUsers_().filter(function (u) { return u.email === loginId; })[0];\n  if (!match || !match.password || !constantTimeEqual_(pass, match.password)) {\n    throw new Error('Invalid ID or password.');\n  }\n  if (!match.active) {\n    throw new Error('This account is inactive. Contact an admin.');\n  }\n  var user = toAuthUser_(match);\n  return { user: user, token: createSessionToken_(match) };\n}\n\nfunction requireUser_(token) {\n  var u = verifySessionToken_(token);\n  if (!u) {\n    throw new Error('AUTH_REQUIRED: Please sign in with your ID and password.');\n  }\n  return u;\n}\n\n/** Used by Sheet-menu admin commands (Setup.gs, Import.gs). */\nfunction requireSheetAdmin_() {\n  var email = currentEmail_();\n  var owner = ownerEmail_();\n  if (email && owner && email === owner) {\n    return { email: email, name: email.split('@')[0], role: ROLES.ADMIN, isAdmin: true, canManageAll: true };\n  }\n  var match = email ? readUsers_().filter(function (u) { return u.email === email && u.active && u.role === ROLES.ADMIN; })[0] : null;\n  if (!match) throw new Error('Only the Sheet owner or an admin can do this.');\n  return toAuthUser_(match);\n}\n\nfunction assertCanEdit_(user, log) {\n  if (!user.canManageAll && log.email !== user.email) {\n    throw new Error('You can only change your own entries.');\n  }\n}\n\n\n// --- Api.gs ---\n/**\n * Functions the web page calls through google.script.run.\n * Every function checks who is calling before touching any data.\n */\n\nfunction buildBootstrapPayload_(user, token) {\n  var out = {\n    appName: APP_NAME,\n    today: todayIso_(),\n    token: token,\n    user: {\n      email: user.email,\n      name: user.name,\n      role: user.role,\n      isAdmin: !!user.isAdmin,\n      canManageAll: !!user.canManageAll,\n    },\n    lists: readLists_(),\n    valueOptions: VALUE_OPTIONS,\n    smartOfficeValues: SMART_OFFICE_VALUES,\n    employees: [],\n  };\n  if (user.canManageAll) {\n    out.employees = readUsers_().map(function (u) {\n      return { email: u.email, name: u.name, role: u.role, active: u.active };\n    });\n  }\n  return out;\n}\n\nfunction getBootstrap(token) {\n  var user = verifySessionToken_(token);\n  if (!user) {\n    return { needsLogin: true, appName: APP_NAME };\n  }\n  return buildBootstrapPayload_(user, token);\n}\n\nfunction login(id, password) {\n  var auth = authenticateCredentials_(id, password);\n  return buildBootstrapPayload_(auth.user, auth.token);\n}\n\nfunction resolveTaskTarget_(user, task, existing) {\n  var requested = task && task.employeeEmail ? String(task.employeeEmail).trim().toLowerCase() : '';\n  if (!user.canManageAll) {\n    if (requested && requested !== user.email) {\n      throw new Error('Only HR, PC, EA, or Admin can add tasks for another employee.');\n    }\n    return { email: user.email, name: user.name };\n  }\n  if (!requested) {\n    return existing ? { email: existing.email, name: existing.name } : { email: user.email, name: user.name };\n  }\n  var match = readUsers_().filter(function (u) { return u.email === requested; })[0];\n  if (!match || (!match.active && (!existing || existing.email !== match.email))) {\n    throw new Error('Pick an active employee from the Users list.');\n  }\n  return { email: match.email, name: match.name };\n}\n\n/** Creates a task, or updates one when task.id is set. Returns the saved task. */\nfunction saveTask(task, token) {\n  var user = requireUser_(token);\n  var lock = LockService.getScriptLock();\n  lock.waitLock(20000);\n  try {\n    var existing = null;\n    if (task && task.id) {\n      existing = findLogById_(String(task.id));\n      if (!existing || existing.deleted) throw new Error('This entry no longer exists. Refresh the page.');\n      assertCanEdit_(user, existing);\n    }\n    var target = resolveTaskTarget_(user, task, existing);\n    var clean = validateTask_(task, { lists: readLists_(), today: todayIso_(), existing: existing });\n    var now = new Date();\n    var log;\n    if (existing) {\n      log = existing;\n      Object.keys(clean).forEach(function (k) { log[k] = clean[k]; });\n      log.email = target.email;\n      log.name = target.name;\n      log.updatedAt = now;\n      writeLogRow_(log);\n    } else {\n      log = clean;\n      log.id = Utilities.getUuid();\n      log.createdAt = now;\n      log.updatedAt = now;\n      log.email = target.email;\n      log.name = target.name;\n      log.source = SOURCES.WEB;\n      log.deleted = false;\n      log.importKey = '';\n      appendLogs_([log]);\n    }\n    return toClient_(log);\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction deleteTask(id, token) {\n  var user = requireUser_(token);\n  var lock = LockService.getScriptLock();\n  lock.waitLock(20000);\n  try {\n    var log = findLogById_(String(id || ''));\n    if (!log || log.deleted) throw new Error('This entry no longer exists. Refresh the page.');\n    assertCanEdit_(user, log);\n    log.deleted = true;\n    log.updatedAt = new Date();\n    writeLogRow_(log);\n    return { ok: true, id: log.id };\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction getLogs(filter, token) {\n  var user = requireUser_(token);\n  var f = normalizeFilter_(filter, user, todayIso_());\n  var rows = readLogs_().filter(function (l) { return matchesFilter_(l, f); });\n  rows.sort(compareLogsDesc_);\n  var totalMin = 0;\n  var officeMin = 0;\n  var homeMin = 0;\n  var additionalMin = 0;\n  rows.forEach(function (r) {\n    totalMin += r.durationMin;\n    if (r.workMode === 'Office') officeMin += r.durationMin;\n    else if (r.workMode === 'Home') homeMin += r.durationMin;\n    if (r.isAdditional) additionalMin += r.durationMin;\n  });\n  return {\n    range: f.range,\n    total: rows.length,\n    totalMin: totalMin,\n    officeMin: officeMin,\n    homeMin: homeMin,\n    additionalMin: additionalMin,\n    truncated: rows.length > LIMITS.MAX_ROWS_RETURNED,\n    rows: rows.slice(0, LIMITS.MAX_ROWS_RETURNED).map(toClient_),\n  };\n}\n\nfunction getDashboard(filter, token) {\n  var user = requireUser_(token);\n  var today = todayIso_();\n  var f = normalizeFilter_(filter, user, today);\n  var scoped = readLogs_().filter(function (l) {\n    if (f.email && l.email !== f.email) return false;\n    if (!matchesWorkMode_(l, f.workMode)) return false;\n    if (f.additionalOnly && !l.isAdditional) return false;\n    return true;\n  });\n  var inRange = scoped.filter(function (l) { return inRange_(l.date, f.range); });\n  return buildDashboard_(inRange, scoped, f.range, today, {\n    workModes: readLists_().WorkModes,\n    employees: user.canManageAll && !f.email ? readUsers_() : null,\n  });\n}\n" + '\nreturn { getBootstrap: getBootstrap, login: login, saveTask: saveTask, deleteTask: deleteTask, getLogs: getLogs, getDashboard: getDashboard };'
   );
 
   var gasApi = gasFn(
     {
-      getActiveUser: function () { return { getEmail: function () { return CASE_SESSION_EMAIL[activeCase] || ''; } }; },
+      getActiveUser: function () { return { getEmail: function () { return 'tech@wellnessvibe.com'; } }; },
       getEffectiveUser: function () { return { getEmail: function () { return 'tech@wellnessvibe.com'; } }; },
       getScriptTimeZone: function () { return 'Asia/Kolkata'; },
     },
     {
+      DigestAlgorithm: { SHA_256: 'SHA_256' },
       getUuid: function () { return 'mock-' + Math.random().toString(36).slice(2, 10); },
       formatDate: function (d) { return d.toISOString(); },
+      computeDigest: function (alg, val) { return simpleDigestBytes(val); },
+      computeHmacSha256Signature: function (val, key) { return simpleDigestBytes(key + '|' + val); },
+      base64EncodeWebSafe: function (data) { return b64Web(data); },
+      base64DecodeWebSafe: function (str) { return b64WebDec(str); },
+      newBlob: function (bytes) { return { getDataAsString: function () { return decodeURIComponent(escape(bytesToStr(bytes))); } }; },
     },
     {
       getScriptLock: function () { return { waitLock: function () {}, releaseLock: function () {} }; },
     },
+    {
+      getScriptProperties: function () {
+        return {
+          getProperty: function (k) { return propsMem[k] || null; },
+          setProperty: function (k, v) { propsMem[k] = String(v); },
+        };
+      },
+    },
     {},
-    function () { return dbUsers.slice(); },
+    function () { return dbUsers.map(function (u) { return Object.assign({}, u); }); },
     function () {
       return {
         Departments: ['CST', 'Voice Scan', 'Webinar', 'BM', 'BM - ML', 'Nurturing', 'CLC', 'F-24', 'Social Media', 'Sales', 'Accounts', 'Automation', 'HR', 'Refund', 'Delivery', 'Other'],
@@ -979,7 +1039,16 @@
     function () { return TODAY_ISO; }
   );
 
-  // Polyfill google.script.run for the real app.js.html.
+  // Seed token in localStorage for the active showcase case before app.js boots.
+  try {
+    if (CASE_CREDS[activeCase]) {
+      var authBoot = gasApi.login(CASE_CREDS[activeCase][0], CASE_CREDS[activeCase][1]);
+      window.localStorage.setItem('wv_worktracker_token', authBoot.token);
+    } else {
+      window.localStorage.removeItem('wv_worktracker_token');
+    }
+  } catch (e) {}
+
   function makeRunner(onOk, onErr) {
     var runner = {
       withSuccessHandler: function (fn) { return makeRunner(fn, onErr); },
@@ -1002,7 +1071,6 @@
   }
   window.google = { script: { run: makeRunner(null, null) } };
 
-  // Wire the mockup case bar once DOM is ready.
   document.addEventListener('DOMContentLoaded', function () {
     var sel = document.getElementById('m-case');
     if (sel) {
@@ -1046,15 +1114,27 @@
       });
     }
 
-    // Apply initial tab/edit actions for showcase cases once bootstrap completes.
-    if (activeCase === 'admin-overview' || activeCase === 'pc-coordinator' || activeCase === 'empty-logs' || activeCase === 'edit-imported') {
+    if (activeCase === 'inactive-login') {
+      setTimeout(function () {
+        var idEl = document.getElementById('login-id');
+        var passEl = document.getElementById('login-pass');
+        var btn = document.getElementById('login-btn');
+        if (idEl && passEl && btn) {
+          idEl.value = 'former@wellnessvibe.com';
+          passEl.value = 'former';
+          btn.click();
+        }
+      }, 90);
+    }
+
+    if (activeCase === 'admin-kalpesh' || activeCase === 'admin-ninad' || activeCase === 'pc-pooja' || activeCase === 'empty-logs' || activeCase === 'edit-imported') {
       var tries = 0;
       var timer = setInterval(function () {
         tries++;
         var tabs = document.getElementById('tabs');
         if (tabs && !tabs.hidden) {
           clearInterval(timer);
-          if (activeCase === 'admin-overview' || activeCase === 'pc-coordinator') {
+          if (activeCase === 'admin-kalpesh' || activeCase === 'admin-ninad' || activeCase === 'pc-pooja') {
             document.getElementById('tab-btn-dash').click();
           } else if (activeCase === 'empty-logs') {
             document.getElementById('tab-btn-logs').click();
@@ -1098,7 +1178,7 @@
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-  var STORAGE_USER_KEY = 'wv_worktracker_user_email';
+  var STORAGE_TOKEN_KEY = 'wv_worktracker_token';
   var STORAGE_THEME_KEY = 'wv-theme';
   var MOON_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
   var SUN_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
@@ -1258,14 +1338,18 @@
     else if (themeMq.addListener) themeMq.addListener(onSystemTheme);
   }
 
-  function readSavedEmail() {
-    try { return window.localStorage.getItem(STORAGE_USER_KEY) || ''; } catch (e) { return ''; }
+  function readToken() {
+    try { return window.localStorage.getItem(STORAGE_TOKEN_KEY) || ''; } catch (e) { return ''; }
   }
-  function writeSavedEmail(email) {
+  function writeToken(token) {
     try {
-      if (email) window.localStorage.setItem(STORAGE_USER_KEY, email);
-      else window.localStorage.removeItem(STORAGE_USER_KEY);
+      window.localStorage.removeItem('wv_worktracker_user_email');
+      if (token) window.localStorage.setItem(STORAGE_TOKEN_KEY, token);
+      else window.localStorage.removeItem(STORAGE_TOKEN_KEY);
     } catch (e) {}
+  }
+  function currentToken() {
+    return (state.boot && state.boot.token) || readToken();
   }
   function currentActorEmail() {
     return state.boot && state.boot.user ? state.boot.user.email : '';
@@ -1273,83 +1357,107 @@
 
   /* --------------------------------------------------------------- boot */
 
-  function loadBootstrap(requestedEmail, forcePicker) {
+  function onBootSuccess(b) {
+    if (!b || b.needsLogin) {
+      writeToken('');
+      showLogin('');
+      return;
+    }
+    state.boot = b;
+    if (!b.lists.Statuses || !b.lists.Statuses.length) b.lists.Statuses = ['Done', 'WIP', 'Follow up'];
+    if (b.token) writeToken(b.token);
+    bindUiOnce();
+    applyBootUi();
+    $('#loading').hidden = true;
+    $('#view-login').hidden = true;
+    $('#tabs').hidden = false;
+    showView('add');
+  }
+
+  function loadBootstrap() {
     $('#loading').textContent = 'Loading…';
     $('#loading').hidden = false;
-    $('#view-pick').hidden = true;
+    $('#view-login').hidden = true;
     ['add', 'logs', 'dash'].forEach(function (v) { $('#view-' + v).hidden = true; });
     $('#tabs').hidden = true;
 
-    call('getBootstrap', requestedEmail || '', !!forcePicker)
-      .then(function (b) {
-        if (b.denied) {
-          writeSavedEmail('');
-          $('#loading').textContent = 'No access yet. Ask a WorkTracker admin to re-enable ' + (b.email || 'your account') + ' in the Users tab.';
-          return;
-        }
-        if (b.needsUserSelection) {
-          if (!forcePicker) writeSavedEmail('');
-          showPicker(b.users || [], requestedEmail || '');
-          return;
-        }
-        state.boot = b;
-        if (!b.lists.Statuses || !b.lists.Statuses.length) b.lists.Statuses = ['Done', 'WIP', 'Follow up'];
-        if (b.user.selectionAllowed) writeSavedEmail(b.user.email);
-        bindUiOnce();
-        applyBootUi();
-        $('#loading').hidden = true;
-        $('#tabs').hidden = false;
-        showView('add');
-      })
+    call('getBootstrap', readToken())
+      .then(onBootSuccess)
       .catch(function (err) {
         $('#loading').textContent = 'Could not load WorkTracker: ' + errText(err);
       });
   }
 
-  function showPicker(users, preselect) {
-    bindPickerOnce();
+  function showLogin(notice) {
+    bindLoginOnce();
     $('#loading').hidden = true;
-    $('#view-pick').hidden = false;
-    var sel = $('#pick-user');
-    var btn = $('#pick-btn');
-    var err = $('#pick-error');
-    err.hidden = true;
-    err.textContent = '';
-    if (!users.length) {
-      fillSelect(sel, [], 'No active staff in Users tab', '');
-      sel.disabled = true;
-      btn.disabled = true;
-      $('#pick-desc').textContent = 'No active staff found in the Users tab yet. Open the Google Sheet, run WorkTracker → Set up / repair tabs, and add staff in Users.';
-      return;
-    }
-    sel.disabled = false;
-    btn.disabled = false;
-    $('#pick-desc').textContent = 'Choose your name from the staff list to log tasks and view your work tracker.';
-    var validPreselect = users.some(function (u) { return u.email === preselect; }) ? preselect : '';
-    fillSelect(sel, users.map(function (u) {
-      return { value: u.email, label: u.name + ' (' + u.email + ')' };
-    }), 'Select your name…', validPreselect);
+    $('#tabs').hidden = true;
+    ['add', 'logs', 'dash'].forEach(function (v) { $('#view-' + v).hidden = true; });
+    clear($('#who'));
+    $('#view-login').hidden = false;
+    var err = $('#login-error');
+    err.textContent = notice || '';
+    err.hidden = !notice;
+    var pass = $('#login-pass');
+    if (pass) pass.value = '';
+    var idEl = $('#login-id');
+    if (idEl && !idEl.value) idEl.focus();
   }
 
-  var pickerBound = false;
-  function bindPickerOnce() {
-    if (pickerBound) return;
-    pickerBound = true;
-    $('#pick-form').addEventListener('submit', function (e) {
+  function signOut(notice) {
+    writeToken('');
+    state.boot = null;
+    state.editing = null;
+    state.logs = [];
+    state.dash = null;
+    Object.keys(state.charts).forEach(function (k) {
+      if (state.charts[k]) state.charts[k].destroy();
+      delete state.charts[k];
+    });
+    showLogin(notice || '');
+  }
+
+  function handleAuthOrToast(err, inlineFn) {
+    var msg = errText(err);
+    if (msg.indexOf('AUTH_REQUIRED:') === 0) {
+      signOut(msg.replace(/^AUTH_REQUIRED:\s*/, ''));
+      return;
+    }
+    if (inlineFn) inlineFn(msg);
+    else toast(msg, true);
+  }
+
+  var loginBound = false;
+  function bindLoginOnce() {
+    if (loginBound) return;
+    loginBound = true;
+    $('#login-form').addEventListener('submit', function (e) {
       e.preventDefault();
-      var email = $('#pick-user').value;
-      var err = $('#pick-error');
-      if (!email) {
-        err.textContent = 'Select your name first.';
+      var id = $('#login-id').value.trim();
+      var pass = $('#login-pass').value;
+      var err = $('#login-error');
+      var btn = $('#login-btn');
+      if (!id || !pass) {
+        err.textContent = 'Enter both your ID (email) and password.';
         err.hidden = false;
         return;
       }
       err.hidden = true;
-      loadBootstrap(email, false);
+      btn.disabled = true;
+      call('login', id, pass)
+        .then(function (b) {
+          $('#login-pass').value = '';
+          onBootSuccess(b);
+        })
+        .catch(function (ex) {
+          err.textContent = errText(ex);
+          err.hidden = false;
+        })
+        .then(function () { btn.disabled = false; });
     });
   }
 
-  loadBootstrap(readSavedEmail(), false);
+  loadBootstrap();
 
   function canManageAll() { return state.boot && state.boot.user.canManageAll; }
 
@@ -1368,18 +1476,13 @@
     var u = state.boot.user;
     var who = clear($('#who'));
     who.appendChild(el('span', {}, [el('b', { text: u.name }), ' · ' + u.role]));
-    if (u.selectionAllowed) {
-      who.appendChild(el('button', {
-        type: 'button',
-        class: 'btn small',
-        text: 'Switch user',
-        onclick: function () {
-          var prev = currentActorEmail();
-          writeSavedEmail('');
-          loadBootstrap(prev, true);
-        },
-      }));
-    }
+    who.appendChild(el('button', {
+      type: 'button',
+      class: 'btn small',
+      id: 'logout-btn',
+      text: 'Sign out',
+      onclick: function () { signOut(''); },
+    }));
     $('#tab-btn-logs').textContent = canManageAll() ? 'Logs' : 'My logs';
     $('#logs-title').textContent = canManageAll() ? 'Logs' : 'My logs';
     state.logs = [];
@@ -1576,7 +1679,7 @@
     var btn = $('#save-btn');
     btn.disabled = true;
     var wasEditing = !!state.editing;
-    call('saveTask', task, currentActorEmail())
+    call('saveTask', task, currentToken())
       .then(function () {
         state.dirtyLogs = true;
         state.dirtyDash = true;
@@ -1589,7 +1692,7 @@
           $('#save-hint').textContent = 'Saved. Add another task, or open ' + (canManageAll() ? 'Logs' : 'My logs') + ' to see it.';
         }
       })
-      .catch(function (err) { showFormError(errText(err)); })
+      .catch(function (err) { handleAuthOrToast(err, showFormError); })
       .then(function () { btn.disabled = false; });
   }
 
@@ -1724,7 +1827,7 @@
     var req = ++state.logsReq;
     var wrap = document.querySelector('.logs');
     wrap.classList.add('is-loading');
-    call('getLogs', f, currentActorEmail())
+    call('getLogs', f, currentToken())
       .then(function (res) {
         if (req !== state.logsReq) return;
         state.dirtyLogs = false;
@@ -1745,7 +1848,7 @@
         renderLogHead();
         renderLogRows(true);
       })
-      .catch(function (err) { if (req === state.logsReq) toast(errText(err), true); })
+      .catch(function (err) { if (req === state.logsReq) handleAuthOrToast(err); })
       .then(function () { if (req === state.logsReq) wrap.classList.remove('is-loading'); });
   }
 
@@ -1823,13 +1926,13 @@
   function removeLog(l) {
     var what = fmtDate(l.date) + ': ' + (l.activity.length > 80 ? l.activity.slice(0, 80) + '…' : l.activity);
     if (!window.confirm('Delete this entry?\n\n' + what)) return;
-    call('deleteTask', l.id, currentActorEmail())
+    call('deleteTask', l.id, currentToken())
       .then(function () {
         state.dirtyDash = true;
         toast('Entry deleted');
         loadLogs();
       })
-      .catch(function (err) { toast(errText(err), true); });
+      .catch(function (err) { handleAuthOrToast(err); });
   }
 
   /* --------------------------------------------------------- dashboard */
@@ -1849,14 +1952,14 @@
     var req = ++state.dashReq;
     var box = $('#dash');
     box.classList.add('is-loading'); // keep the previous render visible while refetching
-    call('getDashboard', readRange('d'), currentActorEmail())
+    call('getDashboard', readRange('d'), currentToken())
       .then(function (d) {
         if (req !== state.dashReq) return;
         state.dirtyDash = false;
         state.dash = d;
         renderDash(d);
       })
-      .catch(function (err) { if (req === state.dashReq) toast(errText(err), true); })
+      .catch(function (err) { if (req === state.dashReq) handleAuthOrToast(err); })
       .then(function () { if (req === state.dashReq) box.classList.remove('is-loading'); });
   }
 

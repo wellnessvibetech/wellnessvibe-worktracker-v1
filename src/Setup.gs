@@ -19,7 +19,10 @@ function setup() {
   var email = currentEmail_();
   var owner = ownerEmail_();
   var hasUsersTab = !!ss_().getSheetByName(SHEETS.USERS);
-  if (email !== owner && !(hasUsersTab && getCurrentUser_().isAdmin)) {
+  var isSheetAdmin = hasUsersTab && !!readUsers_().filter(function (u) {
+    return u.email === email && u.active && u.role === ROLES.ADMIN;
+  })[0];
+  if (email !== owner && !isSheetAdmin) {
     throw new Error('Only the owner of this Sheet or an admin can run setup.');
   }
 
@@ -84,27 +87,30 @@ function setupLogs_(ss) {
 }
 
 function setupUsers_(ss, owner, notes) {
-  var sh = ensureSheet_(ss, SHEETS.USERS, USER_HEADERS);
+  var sh = ensureSheet_(ss, SHEETS.USERS, ['Email', 'Name', 'Role', 'Active']);
+  var synced = syncSeedUsers_(sh);
+  if (synced > 0) notes.push('Updated Users tab with ' + synced + ' configured team change(s).');
   if (sh.getLastRow() < 2 && owner) {
-    sh.getRange(2, 1, 1, 4).setValues([[owner, owner.split('@')[0], ROLES.ADMIN, 'Yes']]);
+    var name = owner.split('@')[0];
+    sh.getRange(2, 1, 1, 5).setValues([[owner, name, ROLES.ADMIN, 'Yes', name.toLowerCase()]]);
     notes.push('Added ' + owner + ' as the first Admin.');
   }
   var rows = sh.getMaxRows() - 1;
   var roleCol = columnOf_(sh, 'Role');
   var activeCol = columnOf_(sh, 'Active');
+  var passCol = columnOf_(sh, 'Password');
   sh.getRange(2, roleCol, rows, 1).setDataValidation(
-    SpreadsheetApp.newDataValidation().requireValueInList([ROLES.ADMIN, ROLES.HR, ROLES.PC, ROLES.STAFF], true).setAllowInvalid(false).build());
+    SpreadsheetApp.newDataValidation().requireValueInList([ROLES.ADMIN, ROLES.HR, ROLES.PC, ROLES.EA, ROLES.STAFF], true).setAllowInvalid(false).build());
   sh.getRange(2, activeCol, rows, 1).setDataValidation(
     SpreadsheetApp.newDataValidation().requireValueInList(['Yes', 'No'], true).setAllowInvalid(false).build());
-  if (!sh.getRange('F1').getValue()) {
-    sh.getRange('F1').setValue('How to use');
-    sh.getRange('F2').setValue('One row per employee. Email must be their company Google account. ' +
-      'Role: Admin, HR and PC can add/edit tasks for any employee and view all logs; Staff sees only their own. ' +
-      'Active: No blocks access (blank counts as Yes).');
-    sh.getRange('F1').setFontWeight('bold');
-    sh.setColumnWidth(6, 420);
-    sh.getRange('F2').setWrap(true);
-  }
+  if (passCol) sh.getRange(2, passCol, rows, 1).setNumberFormat('@');
+  sh.getRange('F1').setValue('How to use');
+  sh.getRange('F2').setValue('One row per employee. Email is their login ID; Password is their login password. ' +
+    'Role: Admin, HR, PC and EA can add/edit tasks for any employee and view all logs; Staff sees only their own. ' +
+    'Active: No blocks access (blank counts as Yes).');
+  sh.getRange('F1').setFontWeight('bold');
+  sh.setColumnWidth(6, 420);
+  sh.getRange('F2').setWrap(true);
 }
 
 function setupLists_(ss) {

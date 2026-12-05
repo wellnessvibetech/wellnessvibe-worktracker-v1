@@ -13,8 +13,8 @@
 1. Open the Google Sheet above while signed in as `tech@wellnessvibe.com`.
 2. Reload the Sheet so the **WorkTracker** custom menu appears.
 3. Click **WorkTracker → Set up / repair tabs** and approve the Google permissions prompt (`spreadsheets`, `userinfo.email`, `script.container.ui`).
-   - This grants the `USER_DEPLOYING` web app permission to read and write the Sheet, applies dropdown validations (`Admin`, `HR`, `PC`, `Staff`) to `Users`, and preserves all prefilled rows.
-4. Add team members (including HR, PC, and Staff emails) in the **Users** tab.
+   - This grants the `USER_DEPLOYING` web app permission to read and write the Sheet, adds the `Password` column and seeds the 7 configured accounts (`Kalpesh`, `Ninad`, `Neha`, `Pooja`, `Manali`, `Tanvi`, `Tejal`), applies dropdown validations (`Admin`, `HR`, `PC`, `EA`, `Staff`), and preserves all prefilled rows.
+4. Change default passwords or add additional team members in the **Users** tab (`Password` column).
 
 ## Standard Update Workflow
 

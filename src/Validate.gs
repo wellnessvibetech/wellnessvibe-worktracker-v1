@@ -110,7 +110,7 @@ function validateTask_(input, ctx) {
 
 /**
  * Turns the browser's filter into a safe server-side filter.
- * Staff are always limited to their own email; Admin, HR and PC can view any employee.
+ * Staff are always limited to their own email; Admin, HR, PC and EA can view any employee.
  */
 function normalizeFilter_(filter, user, today) {
   filter = filter || {};

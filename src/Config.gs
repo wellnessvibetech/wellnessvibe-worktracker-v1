@@ -21,9 +21,19 @@ var LOG_HEADERS = [
   'SmartOfficeEntry', 'Notes', 'TimeNote', 'Source', 'Deleted', 'ImportKey',
 ];
 
-var USER_HEADERS = ['Email', 'Name', 'Role', 'Active'];
+var USER_HEADERS = ['Email', 'Name', 'Role', 'Active', 'Password'];
 
-var ROLES = { ADMIN: 'Admin', HR: 'HR', PC: 'PC', STAFF: 'Staff' };
+var ROLES = { ADMIN: 'Admin', HR: 'HR', PC: 'PC', EA: 'EA', STAFF: 'Staff' };
+
+var SEED_USERS = [
+  { email: 'tech@wellnessvibe.com', name: 'Kalpesh', role: ROLES.ADMIN, active: 'Yes', password: 'kalpesh' },
+  { email: 'wellnessvibeit@gmail.com', name: 'Ninad', role: ROLES.ADMIN, active: 'Yes', password: 'ninad' },
+  { email: 'neha@wellnessvibe.com', name: 'Neha', role: ROLES.HR, active: 'Yes', password: 'neha' },
+  { email: 'pc@wellnessvibe.com', name: 'Pooja', role: ROLES.PC, active: 'Yes', password: 'pooja' },
+  { email: 'ea@wellnessvibe.com', name: 'Manali', role: ROLES.EA, active: 'Yes', password: 'manali' },
+  { email: 'tanvi@wellnessvibe.com', name: 'Tanvi', role: ROLES.STAFF, active: 'Yes', password: 'tanvi' },
+  { email: 'tejal@wellnessvibe.com', name: 'Tejal', role: ROLES.STAFF, active: 'Yes', password: 'tejal' },
+];
 
 var SOURCES = { WEB: 'WebApp', IMPORT: 'Import' };
 

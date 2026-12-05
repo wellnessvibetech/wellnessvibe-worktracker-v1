@@ -27,7 +27,7 @@ var IMPORT_RULES = {
 };
 
 function importLegacyData() {
-  requireAdmin_();
+  requireSheetAdmin_();
   var settings = readSettings_();
   var id = extractSheetId_(settings.LegacySheetId);
   if (!id) throw new Error('First put the old file\'s Google Sheet ID or URL in Settings > LegacySheetId.');

@@ -206,27 +206,138 @@ function writeLogRow_(log) {
 
 /* ----------------------------------------------------------------- Users */
 
+var ROLE_ALIASES_ = {
+  admin: ROLES.ADMIN,
+  hr: ROLES.HR,
+  pc: ROLES.PC,
+  'process coordinator': ROLES.PC,
+  'program coordinator': ROLES.PC,
+  'project coordinator': ROLES.PC,
+  ea: ROLES.EA,
+  'executive assistant': ROLES.EA,
+  staff: ROLES.STAFF,
+  user: ROLES.STAFF,
+};
+
+function normalizeRole_(raw) {
+  var key = String(raw || '').trim().toLowerCase();
+  return ROLE_ALIASES_[key] || ROLES.STAFF;
+}
+
+/**
+ * Ensures the Password column and SEED_USERS exist in the Users tab and updates
+ * the initial 'tech' placeholder name to 'Kalpesh', without overwriting existing
+ * admin edits.
+ */
+function syncSeedUsers_(sh) {
+  var values = sh.getDataRange().getValues();
+  var headers = values[0] || [];
+  var idx = headerIndex_(headers);
+  if (!('Email' in idx) || !('Name' in idx) || !('Role' in idx) || !('Active' in idx)) return 0;
+
+  var changed = 0;
+  if (!('Password' in idx)) {
+    // Prefer column E (col 5) when blank so "How to use" in F1 stays untouched.
+    var passCol = headers.length >= 5 && !String(headers[4] || '').trim() ? 5 : sh.getLastColumn() + 1;
+    sh.getRange(1, passCol).setValue('Password').setFontWeight('bold').setBackground('#f3f3f3');
+    values = sh.getDataRange().getValues();
+    headers = values[0] || [];
+    idx = headerIndex_(headers);
+    changed++;
+  }
+
+  var byEmail = {};
+  for (var i = 1; i < values.length; i++) {
+    var em = String(values[i][idx.Email] || '').trim().toLowerCase();
+    if (em && !byEmail[em]) {
+      byEmail[em] = {
+        row: i + 1,
+        name: String(values[i][idx.Name] || '').trim(),
+        password: String(values[i][idx.Password] == null ? '' : values[i][idx.Password]).trim(),
+      };
+    }
+  }
+
+  var techRow = byEmail['tech@wellnessvibe.com'];
+  if (techRow && (!techRow.name || techRow.name.toLowerCase() === 'tech')) {
+    sh.getRange(techRow.row, idx.Name + 1).setValue('Kalpesh');
+    changed++;
+  }
+
+  var rowsToAdd = [];
+  (SEED_USERS || []).forEach(function (u) {
+    var em = String(u.email || '').trim().toLowerCase();
+    if (!em) return;
+    if (byEmail[em]) {
+      if (!byEmail[em].password && u.password) {
+        sh.getRange(byEmail[em].row, idx.Password + 1).setValue(u.password);
+        changed++;
+      }
+      return;
+    }
+    var row = headers.map(function () { return ''; });
+    row[idx.Email] = em;
+    row[idx.Name] = u.name;
+    row[idx.Role] = u.role;
+    row[idx.Active] = u.active || 'Yes';
+    row[idx.Password] = u.password || u.name.toLowerCase();
+    rowsToAdd.push(row);
+    byEmail[em] = { row: values.length + rowsToAdd.length, name: u.name, password: row[idx.Password] };
+  });
+
+  if (rowsToAdd.length) {
+    sh.getRange(sh.getLastRow() + 1, 1, rowsToAdd.length, headers.length).setValues(rowsToAdd);
+    changed += rowsToAdd.length;
+  }
+  return changed;
+}
+
+function shouldAutoSeedUsers_(values, idx) {
+  if (!('Email' in idx) || !('Name' in idx)) return false;
+  if (!('Password' in idx)) return true;
+  if (values.length < 2) return true;
+  for (var i = 1; i < values.length; i++) {
+    var em = String(values[i][idx.Email] || '').trim().toLowerCase();
+    var name = String(values[i][idx.Name] || '').trim().toLowerCase();
+    if (em === 'tech@wellnessvibe.com' && (!name || name === 'tech')) return true;
+  }
+  return false;
+}
+
 function readUsers_() {
   if (_usersCache) return _usersCache;
   var sh = sheet_(SHEETS.USERS);
   var values = sh.getDataRange().getValues();
   var idx = headerIndex_(values[0] || []);
+  if (typeof SEED_USERS !== 'undefined' && shouldAutoSeedUsers_(values, idx)) {
+    try {
+      var lock = LockService.getScriptLock();
+      if (lock.tryLock(5000)) {
+        try {
+          if (syncSeedUsers_(sh) > 0) {
+            values = sh.getDataRange().getValues();
+            idx = headerIndex_(values[0] || []);
+          }
+        } finally {
+          lock.releaseLock();
+        }
+      }
+    } catch (e) {}
+  }
   var out = [];
   for (var i = 1; i < values.length; i++) {
     var email = String(values[i][idx.Email] || '').trim().toLowerCase();
     if (!email) continue;
-    var roleRaw = String(values[i][idx.Role] || '').trim().toLowerCase();
-    var role = ROLES.STAFF;
-    if (roleRaw === 'admin') role = ROLES.ADMIN;
-    else if (roleRaw === 'hr') role = ROLES.HR;
-    else if (roleRaw === 'pc' || roleRaw === 'program coordinator' || roleRaw === 'project coordinator') role = ROLES.PC;
+    var role = normalizeRole_(values[i][idx.Role]);
     var activeRaw = values[i][idx.Active];
     var inactive = activeRaw === false || /^(false|no|n|0)$/i.test(String(activeRaw == null ? '' : activeRaw).trim());
+    var pass = 'Password' in idx ? String(values[i][idx.Password] == null ? '' : values[i][idx.Password]).trim() : '';
     out.push({
       email: email,
       name: String(values[i][idx.Name] || '').trim() || email.split('@')[0],
       role: role,
       active: !inactive,
+      password: pass,
     });
   }
   _usersCache = out;

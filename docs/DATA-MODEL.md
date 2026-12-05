@@ -35,7 +35,7 @@ Each non-deleted row represents one task. Columns are looked up by header name s
 
 ## 2. `Users` Tab
 
-Columns: `Email`, `Name`, `Role` (`Admin`, `HR`, `PC`, `Staff`), `Active` (`Yes`, `No`).
+Columns: `Email` (login ID), `Name`, `Role` (`Admin`, `HR`, `PC`, `EA`, `Staff`), `Active` (`Yes`, `No`), `Password` (plain text column in the Sheet, never sent to the browser).
 
 ## 3. `Lists` Tab
 

@@ -3,36 +3,18 @@
  * Every function checks who is calling before touching any data.
  */
 
-function activePickerUsers_() {
-  return readUsers_()
-    .filter(function (u) { return u.active; })
-    .map(function (u) { return { email: u.email, name: u.name, role: u.role }; })
-    .sort(function (a, b) { return a.name.localeCompare(b.name) || a.email.localeCompare(b.email); });
-}
-
-function getBootstrap(requestedEmail, forcePicker) {
-  var user = getCurrentUser_(requestedEmail, !!forcePicker);
-  if (user.inactive) return { denied: true, email: user.email };
-  var pickerUsers = user.selectionAllowed ? activePickerUsers_() : [];
-  if (!user.role) {
-    return {
-      needsUserSelection: true,
-      appName: APP_NAME,
-      users: pickerUsers,
-    };
-  }
+function buildBootstrapPayload_(user, token) {
   var out = {
     appName: APP_NAME,
     today: todayIso_(),
+    token: token,
     user: {
       email: user.email,
       name: user.name,
       role: user.role,
       isAdmin: !!user.isAdmin,
       canManageAll: !!user.canManageAll,
-      selectionAllowed: !!user.selectionAllowed,
     },
-    pickerUsers: pickerUsers,
     lists: readLists_(),
     valueOptions: VALUE_OPTIONS,
     smartOfficeValues: SMART_OFFICE_VALUES,
@@ -46,11 +28,24 @@ function getBootstrap(requestedEmail, forcePicker) {
   return out;
 }
 
+function getBootstrap(token) {
+  var user = verifySessionToken_(token);
+  if (!user) {
+    return { needsLogin: true, appName: APP_NAME };
+  }
+  return buildBootstrapPayload_(user, token);
+}
+
+function login(id, password) {
+  var auth = authenticateCredentials_(id, password);
+  return buildBootstrapPayload_(auth.user, auth.token);
+}
+
 function resolveTaskTarget_(user, task, existing) {
   var requested = task && task.employeeEmail ? String(task.employeeEmail).trim().toLowerCase() : '';
   if (!user.canManageAll) {
     if (requested && requested !== user.email) {
-      throw new Error('Only HR, PC, or Admin can add tasks for another employee.');
+      throw new Error('Only HR, PC, EA, or Admin can add tasks for another employee.');
     }
     return { email: user.email, name: user.name };
   }
@@ -65,8 +60,8 @@ function resolveTaskTarget_(user, task, existing) {
 }
 
 /** Creates a task, or updates one when task.id is set. Returns the saved task. */
-function saveTask(task, actorEmail) {
-  var user = requireUser_(actorEmail || (task && task.actorEmail));
+function saveTask(task, token) {
+  var user = requireUser_(token);
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -105,8 +100,8 @@ function saveTask(task, actorEmail) {
   }
 }
 
-function deleteTask(id, actorEmail) {
-  var user = requireUser_(actorEmail);
+function deleteTask(id, token) {
+  var user = requireUser_(token);
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -122,8 +117,8 @@ function deleteTask(id, actorEmail) {
   }
 }
 
-function getLogs(filter, actorEmail) {
-  var user = requireUser_(actorEmail);
+function getLogs(filter, token) {
+  var user = requireUser_(token);
   var f = normalizeFilter_(filter, user, todayIso_());
   var rows = readLogs_().filter(function (l) { return matchesFilter_(l, f); });
   rows.sort(compareLogsDesc_);
@@ -149,8 +144,8 @@ function getLogs(filter, actorEmail) {
   };
 }
 
-function getDashboard(filter, actorEmail) {
-  var user = requireUser_(actorEmail);
+function getDashboard(filter, token) {
+  var user = requireUser_(token);
   var today = todayIso_();
   var f = normalizeFilter_(filter, user, today);
   var scoped = readLogs_().filter(function (l) {

@@ -43,10 +43,10 @@ wellnessvibe-worktracker-v1/
 
 ## Runtime Architecture
 
-1. **Delivery (`src/Code.gs`)**: `doGet()` checks `getCurrentUser_()`. If a known Workspace session matches an explicitly deactivated user (`Active: No`), it serves `denied.html`; otherwise it serves `index.html`.
-2. **Bootstrap & Identity (`src/Api.gs`, `src/Auth.gs`)**: On load, `app.js.html` calls `google.script.run.getBootstrap(savedEmail, forcePicker)`.
-   - Workspace users signed into the domain are matched automatically via `Session.getActiveUser().getEmail()`.
-   - External or anonymous visitors (`ANYONE_ANONYMOUS`) receive `needsUserSelection: true` with active profiles from the `Users` tab, select their profile, and persist that email in browser `localStorage` (`wv_worktracker_user_email`).
+1. **Delivery (`src/Code.gs`)**: `doGet()` serves `index.html`, and all authentication is enforced via ID + Password (`login`) and signed session tokens (`requireUser_`).
+2. **Authentication & Bootstrap (`src/Api.gs`, `src/Auth.gs`)**: On load, `app.js.html` sends its stored HMAC session token (`wv_worktracker_token`) to `getBootstrap(token)`.
+   - If the token is missing, expired, or revoked (password changed or `Active = No`), the app displays `#view-login` where visitors sign in with their ID (`Email`) and `Password` (`login(id, password)`).
+   - Valid tokens return the user's profile, dropdown lists, and (for `Admin`, `HR`, `PC`, `EA`) the employee list without passwords.
 3. **Concurrency & Storage (`src/Api.gs`, `src/Repo.gs`)**: Writes (`saveTask`, `deleteTask`) acquire `LockService.getScriptLock()` (`20000` ms timeout), validate every field on the server in `Validate.gs`, guard against spreadsheet formula injection (`safeCell_`), and append/update rows in the `Logs` tab.
 4. **Overall + Office/Home Analytics (`src/Dashboard.gs`)**: `buildDashboard_()` aggregates all tasks in the selected period and filter across `Office`, `Home`, other modes, and `Additional` time, building stacked Office vs Home trend buckets, category/department rankings, segmented mode/value shares, and per-employee totals.
 
