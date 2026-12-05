@@ -1,0 +1,4 @@
+# Staff work logs contain personal data; keep them out of git.
+*.xlsx
+*.xls
+*.csv

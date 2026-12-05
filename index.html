@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <?!= include_('styles'); ?>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">WellnessVibe WorkTracker</div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" role="tab" id="tab-btn-add" aria-controls="view-add" aria-selected="true" data-view="add">Add task</button>
+      <button class="tab" role="tab" id="tab-btn-logs" aria-controls="view-logs" aria-selected="false" data-view="logs">My logs</button>
+      <button class="tab" role="tab" id="tab-btn-dash" aria-controls="view-dash" aria-selected="false" data-view="dash">Dashboard</button>
+    </nav>
+    <div class="who" id="who"></div>
+  </header>
+
+  <main>
+    <div class="loading-screen" id="loading">Loading…</div>
+
+    <!-- ============================ ADD TASK ============================ -->
+    <section id="view-add" role="tabpanel" aria-labelledby="tab-btn-add" hidden>
+      <h1 class="view-title" id="form-title">Add a task</h1>
+      <div class="edit-banner" id="edit-banner" hidden></div>
+      <form id="task-form" class="card" novalidate>
+        <label class="additional-toggle" id="additional-toggle">
+          <span class="switch">
+            <input type="checkbox" id="f-additional">
+            <span class="knob"></span>
+          </span>
+          <span>
+            <span class="t">Additional working time</span><br>
+            <span class="d">Turn on for work done beyond your normal hours: early mornings, late evenings, weekends, holidays or leave days.</span>
+          </span>
+        </label>
+
+        <div class="form-grid" style="margin-top:16px">
+          <label class="field">
+            <span class="req">Date</span>
+            <input type="date" id="f-date" required>
+            <span class="day-label" id="f-day"></span>
+          </label>
+          <label class="field" id="smart-office-field" hidden>
+            <span>Entered in Smart Office?</span>
+            <select id="f-smart"></select>
+          </label>
+
+          <label class="field full">
+            <span class="req">Activity</span>
+            <textarea id="f-activity" maxlength="1000" rows="3" placeholder="What did you work on?" required></textarea>
+          </label>
+
+          <label class="field">
+            <span>With whom</span>
+            <input type="text" id="f-with" maxlength="300" placeholder="e.g. Vibhushri and Tanvi, or Independently">
+          </label>
+          <label class="field">
+            <span>Status</span>
+            <select id="f-status"></select>
+          </label>
+
+          <label class="field">
+            <span>Department</span>
+            <select id="f-department"></select>
+          </label>
+          <label class="field">
+            <span>Category of work</span>
+            <select id="f-category"></select>
+          </label>
+
+          <div class="full">
+            <div class="row-inline" style="align-items:center; margin-bottom:8px">
+              <span class="small muted" style="flex:0 0 auto; font-weight:550">Time spent</span>
+              <div class="segmented" role="group" aria-label="How to enter time" style="flex:0 0 auto">
+                <button type="button" id="mode-range" aria-pressed="true">Start – end time</button>
+                <button type="button" id="mode-minutes" aria-pressed="false">Minutes only</button>
+              </div>
+            </div>
+            <div class="row-inline" id="range-inputs">
+              <label class="field"><span>Start</span><input type="time" id="f-start"></label>
+              <label class="field"><span>End</span><input type="time" id="f-end"></label>
+            </div>
+            <div class="row-inline" id="minutes-inputs" hidden>
+              <label class="field"><span>Minutes</span><input type="number" id="f-minutes" min="1" max="960" step="1" inputmode="numeric" placeholder="e.g. 15"></label>
+            </div>
+            <div class="duration-preview" id="duration-preview" aria-live="polite"></div>
+          </div>
+
+          <label class="field">
+            <span>Work mode</span>
+            <select id="f-workmode"></select>
+          </label>
+          <label class="field">
+            <span>Value of the work</span>
+            <select id="f-value"></select>
+          </label>
+
+          <label class="field full">
+            <span>Notes</span>
+            <textarea id="f-notes" maxlength="2000" rows="2" placeholder="Optional"></textarea>
+          </label>
+        </div>
+
+        <div class="form-error" id="form-error" role="alert" hidden></div>
+        <div class="form-actions">
+          <button type="submit" class="btn primary" id="save-btn">Save task</button>
+          <button type="button" class="btn" id="cancel-edit" hidden>Cancel edit</button>
+          <span class="small muted" id="save-hint"></span>
+        </div>
+      </form>
+    </section>
+
+    <!-- ============================ LOGS ============================ -->
+    <section id="view-logs" role="tabpanel" aria-labelledby="tab-btn-logs" hidden>
+      <h1 class="view-title" id="logs-title">My logs</h1>
+      <div class="filters" id="logs-filters">
+        <label class="field"><span>Period</span><select id="l-preset"></select></label>
+        <label class="field" id="l-from-wrap" hidden><span>From</span><input type="date" id="l-from"></label>
+        <label class="field" id="l-to-wrap" hidden><span>To</span><input type="date" id="l-to"></label>
+        <label class="field" id="l-employee-wrap" hidden><span>Employee</span><select id="l-employee"></select></label>
+        <label class="field"><span>Category</span><select id="l-category"></select></label>
+        <label class="field grow"><span>Search</span><input type="search" id="l-search" placeholder="Activity, person, notes…"></label>
+        <label class="check"><input type="checkbox" id="l-additional"> Additional only</label>
+      </div>
+      <p class="summary-line" id="logs-summary"></p>
+      <div class="logs">
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr id="logs-head"></tr></thead>
+            <tbody id="logs-body"></tbody>
+          </table>
+        </div>
+        <div style="text-align:center; margin-top:12px">
+          <button class="btn" id="logs-more" hidden>Show more</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ DASHBOARD ============================ -->
+    <section id="view-dash" role="tabpanel" aria-labelledby="tab-btn-dash" hidden>
+      <h1 class="view-title">Additional working time</h1>
+      <div class="filters">
+        <label class="field"><span>Period</span><select id="d-preset"></select></label>
+        <label class="field" id="d-from-wrap" hidden><span>From</span><input type="date" id="d-from"></label>
+        <label class="field" id="d-to-wrap" hidden><span>To</span><input type="date" id="d-to"></label>
+        <label class="field" id="d-employee-wrap" hidden><span>Employee</span><select id="d-employee"></select></label>
+      </div>
+
+      <div class="dash" id="dash">
+        <div class="hero-row">
+          <div class="card hero">
+            <div class="label">Additional time in this period</div>
+            <div class="value" id="hero-value">–</div>
+            <div class="note" id="hero-note"></div>
+          </div>
+          <div class="tiles" id="tiles"></div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <h3 id="trend-title">Additional hours over time</h3>
+          <p class="sub" id="trend-sub"></p>
+          <div class="chart-box" style="height:280px"><canvas id="chart-trend" role="img" aria-label="Additional hours over time"></canvas></div>
+          <details class="table-view" id="trend-table"><summary>View as table</summary></details>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>By category</h3>
+            <p class="sub">Additional hours, largest first</p>
+            <div class="chart-box" id="box-category"><canvas id="chart-category" role="img" aria-label="Additional hours by category"></canvas></div>
+            <details class="table-view" id="category-table"><summary>View as table</summary></details>
+          </div>
+          <div class="card">
+            <h3>By department</h3>
+            <p class="sub">Additional hours, largest first</p>
+            <div class="chart-box" id="box-department"><canvas id="chart-department" role="img" aria-label="Additional hours by department"></canvas></div>
+            <details class="table-view" id="department-table"><summary>View as table</summary></details>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Where the additional time was worked</h3>
+            <p class="sub">Share of additional hours by work mode</p>
+            <div id="seg-workmode"></div>
+          </div>
+          <div class="card">
+            <h3>Value of the additional time</h3>
+            <p class="sub">Share of additional hours by HV / LV / NV</p>
+            <div id="seg-value"></div>
+          </div>
+        </div>
+
+        <div class="card" id="employees-card" style="margin-bottom:16px" hidden>
+          <h3>By employee</h3>
+          <p class="sub">Select a row to see just that person</p>
+          <div class="table-wrap">
+            <table class="data">
+              <thead><tr>
+                <th>Employee</th><th class="num">Additional</th><th class="num">Total logged</th>
+                <th class="num">Additional tasks</th><th class="num">Smart Office pending</th>
+              </tr></thead>
+              <tbody id="employees-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Latest additional-time entries</h3>
+          <p class="sub">The 10 most recent in this period</p>
+          <ul class="recent-list" id="recent-list"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="tooltip" id="tooltip" hidden></div>
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <?!= include_('app.js'); ?>
+</body>
+</html>

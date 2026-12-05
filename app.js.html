@@ -1,0 +1,944 @@
+<script>
+(function () {
+  'use strict';
+
+  var PAGE_SIZE = 100;
+  var PRESETS = [
+    { value: 'this-week', label: 'This week' },
+    { value: 'last-7', label: 'Last 7 days' },
+    { value: 'this-month', label: 'This month' },
+    { value: 'last-month', label: 'Last month' },
+    { value: 'last-3-months', label: 'Last 3 months' },
+    { value: 'this-year', label: 'This year' },
+    { value: 'all', label: 'All time' },
+    { value: 'custom', label: 'Custom range…' },
+  ];
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  var state = {
+    boot: null,
+    view: 'add',
+    editing: null,
+    timeMode: 'range',
+    logs: [],
+    logsShown: 0,
+    logsShowEmployee: false,
+    dirtyLogs: true,
+    dirtyDash: true,
+    dash: null,
+    charts: {},
+    logsReq: 0,
+    dashReq: 0,
+  };
+  var chartsAvailable = typeof window.Chart !== 'undefined';
+
+  /* ------------------------------------------------------------ helpers */
+
+  function $(sel, root) { return (root || document).querySelector(sel); }
+
+  function el(tag, props, children) {
+    var n = document.createElement(tag);
+    if (props) {
+      Object.keys(props).forEach(function (k) {
+        var v = props[k];
+        if (v == null || v === false) return;
+        if (k === 'text') n.textContent = v;
+        else if (k === 'class') n.className = v;
+        else if (k.slice(0, 2) === 'on') n.addEventListener(k.slice(2), v);
+        else n.setAttribute(k, v === true ? '' : v);
+      });
+    }
+    (children || []).forEach(function (c) {
+      if (c == null || c === false) return;
+      n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    });
+    return n;
+  }
+
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); return n; }
+
+  function call(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return new Promise(function (resolve, reject) {
+      var runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+      runner[fn].apply(runner, args);
+    });
+  }
+
+  function errText(err) {
+    var m = (err && (err.message || err)) || 'Something went wrong.';
+    return String(m).replace(/^(Exception|Error):\s*/i, '');
+  }
+
+  var toastTimer = null;
+  function toast(msg, isError) {
+    var t = $('#toast');
+    t.textContent = msg;
+    t.className = 'toast' + (isError ? ' error' : '');
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, isError ? 7000 : 2600);
+  }
+
+  function debounce(fn, ms) {
+    var timer;
+    return function () { clearTimeout(timer); timer = setTimeout(fn, ms); };
+  }
+
+  function isoParts(iso) { return iso.split('-').map(Number); }
+  function dayName(iso) {
+    var p = isoParts(iso);
+    return DAYS[new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay()];
+  }
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    var p = isoParts(iso);
+    return (p[2] < 10 ? '0' : '') + p[2] + ' ' + MONTHS[p[1] - 1] + ' ' + p[0];
+  }
+  function fmtRange(r) {
+    if (!r || (!r.from && !r.to)) return 'All time';
+    if (r.from === r.to) return fmtDate(r.from);
+    return (r.from ? fmtDate(r.from) : 'Start') + ' – ' + (r.to ? fmtDate(r.to) : 'today');
+  }
+  function toMinutes(hhmm) {
+    var m = /^(\d{2}):(\d{2})$/.exec(hhmm || '');
+    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+  }
+  function fmtDuration(min) {
+    min = Math.round(min || 0);
+    var h = Math.floor(min / 60);
+    var m = min % 60;
+    if (!h) return m + ' min';
+    return m ? h + ' h ' + m + ' min' : h + ' h';
+  }
+  function hours1(min) { return Math.round((min || 0) / 6) / 10; }
+  function fmtHours(min) {
+    var h = hours1(min);
+    return (h >= 100 ? Math.round(h).toLocaleString() : h.toLocaleString()) + ' h';
+  }
+  function pct(part, whole) { return whole ? Math.round((part / whole) * 100) : 0; }
+
+  function fillSelect(sel, options, placeholder, current) {
+    clear(sel);
+    if (placeholder != null) sel.appendChild(el('option', { value: '', text: placeholder }));
+    var opts = options.map(function (o) { return typeof o === 'string' ? { value: o, label: o } : o; });
+    if (current && !opts.some(function (o) { return o.value === current; })) opts.push({ value: current, label: current });
+    opts.forEach(function (o) { sel.appendChild(el('option', { value: o.value, text: o.label })); });
+    sel.value = current || '';
+  }
+
+  function cssVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  /* --------------------------------------------------------------- boot */
+
+  call('getBootstrap')
+    .then(function (b) {
+      if (b.denied) {
+        $('#loading').textContent = 'No access yet. Ask a WorkTracker admin to add ' + (b.email || 'your account') + ' to the Users tab.';
+        return;
+      }
+      state.boot = b;
+      if (!b.lists.Statuses || !b.lists.Statuses.length) b.lists.Statuses = ['Done', 'WIP', 'Follow up'];
+      initUi();
+      $('#loading').hidden = true;
+      showView('add');
+    })
+    .catch(function (err) {
+      $('#loading').textContent = 'Could not load WorkTracker: ' + errText(err);
+    });
+
+  function isAdmin() { return state.boot && state.boot.user.isAdmin; }
+
+  function initUi() {
+    var u = state.boot.user;
+    clear($('#who')).appendChild(el('span', {}, [el('b', { text: u.name }), ' · ' + u.role]));
+    if (isAdmin()) {
+      $('#tab-btn-logs').textContent = 'Logs';
+      $('#logs-title').textContent = 'Logs';
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (btn) {
+      btn.addEventListener('click', function () { showView(btn.getAttribute('data-view')); });
+    });
+    setupForm();
+    setupLogsFilters();
+    setupDashFilters();
+    if (window.matchMedia) {
+      var mq = window.matchMedia('(prefers-color-scheme: dark)');
+      var rerender = function () { if (state.dash) renderDash(state.dash); };
+      if (mq.addEventListener) mq.addEventListener('change', rerender);
+      else if (mq.addListener) mq.addListener(rerender);
+    }
+  }
+
+  function showView(view) {
+    state.view = view;
+    ['add', 'logs', 'dash'].forEach(function (v) {
+      $('#view-' + v).hidden = v !== view;
+      $('#tab-btn-' + v).setAttribute('aria-selected', v === view ? 'true' : 'false');
+    });
+    if (view === 'logs' && state.dirtyLogs) loadLogs();
+    if (view === 'dash' && state.dirtyDash) loadDash();
+    window.scrollTo(0, 0);
+  }
+
+  /* -------------------------------------------------------------- form */
+
+  function setupForm() {
+    var L = state.boot.lists;
+    fillSelect($('#f-status'), L.Statuses, null, L.Statuses[0]);
+    fillSelect($('#f-department'), L.Departments, 'Select…');
+    fillSelect($('#f-category'), L.Categories, 'Select…');
+    fillSelect($('#f-workmode'), L.WorkModes, 'Select…');
+    fillSelect($('#f-value'), state.boot.valueOptions, 'Not set');
+    fillSelect($('#f-smart'), state.boot.smartOfficeValues.map(function (v) {
+      return { value: v, label: v === 'Done' ? 'Yes, entered' : 'Not yet (pending)' };
+    }), null, 'Pending');
+
+    var date = $('#f-date');
+    date.max = state.boot.today;
+    date.value = state.boot.today;
+    date.addEventListener('input', updateDayLabel);
+    updateDayLabel();
+
+    $('#f-additional').addEventListener('change', updateAdditional);
+    $('#mode-range').addEventListener('click', function () { setTimeMode('range'); });
+    $('#mode-minutes').addEventListener('click', function () { setTimeMode('minutes'); });
+    ['#f-start', '#f-end', '#f-minutes'].forEach(function (s) { $(s).addEventListener('input', updatePreview); });
+    $('#task-form').addEventListener('submit', onSubmit);
+    $('#cancel-edit').addEventListener('click', function () {
+      resetForm(false);
+      showView('logs');
+    });
+    updateAdditional();
+    updatePreview();
+  }
+
+  function updateDayLabel() {
+    var v = $('#f-date').value;
+    $('#f-day').textContent = v ? dayName(v) : '';
+  }
+
+  function updateAdditional() {
+    var on = $('#f-additional').checked;
+    $('#additional-toggle').classList.toggle('on', on);
+    $('#smart-office-field').hidden = !on;
+  }
+
+  function setTimeMode(mode) {
+    state.timeMode = mode;
+    $('#mode-range').setAttribute('aria-pressed', mode === 'range' ? 'true' : 'false');
+    $('#mode-minutes').setAttribute('aria-pressed', mode === 'minutes' ? 'true' : 'false');
+    $('#range-inputs').hidden = mode !== 'range';
+    $('#minutes-inputs').hidden = mode !== 'minutes';
+    updatePreview();
+  }
+
+  /** {minutes, crosses, problem} for the current time inputs. */
+  function currentDuration() {
+    if (state.timeMode === 'minutes') {
+      var n = Number($('#f-minutes').value);
+      return { minutes: n > 0 ? Math.round(n) : 0, crosses: false };
+    }
+    var s = toMinutes($('#f-start').value);
+    var e = toMinutes($('#f-end').value);
+    if (s == null || e == null) return { minutes: 0, crosses: false };
+    var d = e - s;
+    if (d === 0) return { minutes: 0, crosses: false, problem: 'Start and end time are the same.' };
+    var crosses = d < 0;
+    if (crosses) d += 1440;
+    if (d > 960) return { minutes: d, crosses: crosses, problem: 'That is more than 16 hours. Check the times.' };
+    return { minutes: d, crosses: crosses };
+  }
+
+  function updatePreview() {
+    var box = clear($('#duration-preview'));
+    var d = currentDuration();
+    if (d.problem) { box.appendChild(el('span', { class: 'time-note', text: d.problem })); return; }
+    if (!d.minutes) return;
+    box.appendChild(document.createTextNode('Duration: '));
+    box.appendChild(el('b', { text: fmtDuration(d.minutes) }));
+    if (d.crosses) box.appendChild(document.createTextNode(' (ends after midnight)'));
+  }
+
+  function readForm() {
+    var minutesMode = state.timeMode === 'minutes';
+    return {
+      id: state.editing ? state.editing.id : '',
+      date: $('#f-date').value,
+      activity: $('#f-activity').value,
+      withWhom: $('#f-with').value,
+      department: $('#f-department').value,
+      category: $('#f-category').value,
+      status: $('#f-status').value,
+      startTime: minutesMode ? '' : $('#f-start').value,
+      endTime: minutesMode ? '' : $('#f-end').value,
+      durationMin: minutesMode ? $('#f-minutes').value : '',
+      isAdditional: $('#f-additional').checked,
+      smartOffice: $('#f-smart').value,
+      workMode: $('#f-workmode').value,
+      value: $('#f-value').value,
+      notes: $('#f-notes').value,
+    };
+  }
+
+  function showFormError(msg) {
+    var box = $('#form-error');
+    box.textContent = msg || '';
+    box.hidden = !msg;
+  }
+
+  function onSubmit(e) {
+    e.preventDefault();
+    showFormError('');
+    var task = readForm();
+    if (!task.date) return showFormError('Pick a date.');
+    if (!task.activity.trim()) { $('#f-activity').focus(); return showFormError('Describe the activity.'); }
+    var d = currentDuration();
+    if (d.problem) return showFormError(d.problem);
+    if (d.crosses && !window.confirm('The end time is earlier than the start time, so this task ends after midnight (the next day). Is that right?')) return;
+
+    var btn = $('#save-btn');
+    btn.disabled = true;
+    var wasEditing = !!state.editing;
+    call('saveTask', task)
+      .then(function () {
+        state.dirtyLogs = true;
+        state.dirtyDash = true;
+        toast(wasEditing ? 'Changes saved' : 'Task saved');
+        if (wasEditing) {
+          resetForm(false);
+          showView('logs');
+        } else {
+          resetForm(true);
+          $('#save-hint').textContent = 'Saved. Add another task, or open ' + (isAdmin() ? 'Logs' : 'My logs') + ' to see it.';
+        }
+      })
+      .catch(function (err) { showFormError(errText(err)); })
+      .then(function () { btn.disabled = false; });
+  }
+
+  /** Clears the form. keepDate keeps the chosen date (people often log several tasks for one day). */
+  function resetForm(keepDate) {
+    var date = $('#f-date').value;
+    $('#task-form').reset();
+    state.editing = null;
+    var L = state.boot.lists;
+    fillSelect($('#f-status'), L.Statuses, null, L.Statuses[0]);
+    fillSelect($('#f-department'), L.Departments, 'Select…');
+    fillSelect($('#f-category'), L.Categories, 'Select…');
+    fillSelect($('#f-workmode'), L.WorkModes, 'Select…');
+    $('#f-smart').value = 'Pending';
+    $('#f-date').value = keepDate && date ? date : state.boot.today;
+    $('#form-title').textContent = 'Add a task';
+    $('#save-btn').textContent = 'Save task';
+    $('#cancel-edit').hidden = true;
+    $('#edit-banner').hidden = true;
+    $('#save-hint').textContent = '';
+    showFormError('');
+    setTimeMode('range');
+    updateDayLabel();
+    updateAdditional();
+  }
+
+  function startEdit(log) {
+    resetForm(false);
+    state.editing = log;
+    var L = state.boot.lists;
+    $('#f-date').value = log.date;
+    $('#f-activity').value = log.activity;
+    $('#f-with').value = log.withWhom;
+    fillSelect($('#f-status'), L.Statuses, null, log.status || L.Statuses[0]);
+    fillSelect($('#f-department'), L.Departments, 'Select…', log.department);
+    fillSelect($('#f-category'), L.Categories, 'Select…', log.category);
+    fillSelect($('#f-workmode'), L.WorkModes, 'Select…', log.workMode);
+    $('#f-value').value = log.value || '';
+    $('#f-additional').checked = !!log.isAdditional;
+    $('#f-smart').value = log.smartOffice === 'Done' ? 'Done' : 'Pending';
+    $('#f-notes').value = log.notes;
+    if (log.startTime && log.endTime) {
+      $('#f-start').value = log.startTime;
+      $('#f-end').value = log.endTime;
+      setTimeMode('range');
+    } else {
+      $('#f-minutes').value = log.durationMin > 0 ? log.durationMin : '';
+      setTimeMode('minutes');
+    }
+    var banner = clear($('#edit-banner'));
+    var who = isAdmin() && log.email !== state.boot.user.email ? 'Editing ' + (log.name || log.email) + '\'s entry. ' : '';
+    var src = log.source === 'Import' ? 'Imported from the old Excel log; the original details are in Notes. ' : '';
+    var note = log.timeNote ? 'Time: ' + log.timeNote + '. Add the start and end time or minutes if you know them.' : '';
+    if (who || src || note) {
+      banner.appendChild(document.createTextNode(who + src + note));
+      banner.hidden = false;
+    }
+    $('#form-title').textContent = 'Edit task';
+    $('#save-btn').textContent = 'Save changes';
+    $('#cancel-edit').hidden = false;
+    updateDayLabel();
+    updateAdditional();
+    showView('add');
+  }
+
+  /* -------------------------------------------------------------- logs */
+
+  function setupRangeFilter(prefix, defaultPreset, onChange) {
+    var preset = $('#' + prefix + '-preset');
+    fillSelect(preset, PRESETS, null, defaultPreset);
+    var toggleCustom = function () {
+      var custom = preset.value === 'custom';
+      $('#' + prefix + '-from-wrap').hidden = !custom;
+      $('#' + prefix + '-to-wrap').hidden = !custom;
+    };
+    preset.addEventListener('change', function () { toggleCustom(); onChange(); });
+    $('#' + prefix + '-from').addEventListener('change', onChange);
+    $('#' + prefix + '-to').addEventListener('change', onChange);
+    $('#' + prefix + '-from').max = state.boot.today;
+    $('#' + prefix + '-to').max = state.boot.today;
+    toggleCustom();
+    if (isAdmin()) {
+      var emp = $('#' + prefix + '-employee');
+      var people = state.boot.employees.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+      fillSelect(emp, people.map(function (p) {
+        return { value: p.email, label: p.name + (p.active ? '' : ' (inactive)') };
+      }), 'All employees', '');
+      emp.addEventListener('change', onChange);
+      $('#' + prefix + '-employee-wrap').hidden = false;
+    }
+  }
+
+  function readRange(prefix) {
+    return {
+      preset: $('#' + prefix + '-preset').value,
+      from: $('#' + prefix + '-from').value,
+      to: $('#' + prefix + '-to').value,
+      email: isAdmin() ? $('#' + prefix + '-employee').value : '',
+    };
+  }
+
+  function setupLogsFilters() {
+    setupRangeFilter('l', 'this-month', loadLogs);
+    fillSelect($('#l-category'), state.boot.lists.Categories, 'All categories', '');
+    $('#l-category').addEventListener('change', loadLogs);
+    $('#l-additional').addEventListener('change', loadLogs);
+    $('#l-search').addEventListener('input', debounce(loadLogs, 350));
+    $('#logs-more').addEventListener('click', function () { renderLogRows(false); });
+  }
+
+  function loadLogs() {
+    var f = readRange('l');
+    f.category = $('#l-category').value;
+    f.additionalOnly = $('#l-additional').checked;
+    f.search = $('#l-search').value;
+    var req = ++state.logsReq;
+    var wrap = document.querySelector('.logs');
+    wrap.classList.add('is-loading');
+    call('getLogs', f)
+      .then(function (res) {
+        if (req !== state.logsReq) return;
+        state.dirtyLogs = false;
+        state.logs = res.rows;
+        state.logsShowEmployee = isAdmin() && !f.email;
+        var line = clear($('#logs-summary'));
+        line.appendChild(el('b', { text: res.total.toLocaleString() + (res.total === 1 ? ' entry' : ' entries') }));
+        line.appendChild(document.createTextNode(' · ' + fmtRange(res.range) + ' · '));
+        line.appendChild(el('b', { text: fmtDuration(res.totalMin) }));
+        line.appendChild(document.createTextNode(' logged, of which '));
+        line.appendChild(el('b', { text: fmtDuration(res.additionalMin) }));
+        line.appendChild(document.createTextNode(' additional'));
+        if (res.truncated) line.appendChild(document.createTextNode(' (showing the newest ' + res.rows.length.toLocaleString() + ')'));
+        renderLogHead();
+        renderLogRows(true);
+      })
+      .catch(function (err) { if (req === state.logsReq) toast(errText(err), true); })
+      .then(function () { if (req === state.logsReq) wrap.classList.remove('is-loading'); });
+  }
+
+  function renderLogHead() {
+    var head = clear($('#logs-head'));
+    var cols = ['Date'];
+    if (state.logsShowEmployee) cols.push('Employee');
+    cols = cols.concat(['Activity', 'Category', 'Time', 'Duration', 'Additional', 'Smart Office', 'Status', '']);
+    cols.forEach(function (c) { head.appendChild(el('th', { class: c === 'Duration' ? 'num' : null, text: c })); });
+  }
+
+  function renderLogRows(reset) {
+    var body = $('#logs-body');
+    if (reset) { clear(body); state.logsShown = 0; }
+    if (!state.logs.length) {
+      body.appendChild(el('tr', {}, [el('td', { class: 'empty', colspan: '10', text: 'No entries for this filter.' })]));
+      $('#logs-more').hidden = true;
+      return;
+    }
+    var next = state.logs.slice(state.logsShown, state.logsShown + PAGE_SIZE);
+    next.forEach(function (l) { body.appendChild(logRow(l)); });
+    state.logsShown += next.length;
+    var left = state.logs.length - state.logsShown;
+    $('#logs-more').hidden = left <= 0;
+    $('#logs-more').textContent = 'Show more (' + left.toLocaleString() + ' left)';
+  }
+
+  function statusBadge(kind, label) {
+    return el('span', { class: 'badge status-' + kind }, [el('span', { class: 'dot', 'aria-hidden': 'true' }), label]);
+  }
+
+  function logRow(l) {
+    var tr = el('tr');
+    tr.appendChild(el('td', { class: 'nowrap' }, [el('div', { text: fmtDate(l.date) }), el('div', { class: 'cell-sub', text: l.day })]));
+    if (state.logsShowEmployee) tr.appendChild(el('td', { class: 'nowrap', text: l.name || l.email }));
+    tr.appendChild(el('td', { class: 'activity' }, [
+      el('div', { class: 'main', text: l.activity }),
+      l.withWhom ? el('div', { class: 'with', text: 'With ' + l.withWhom }) : null,
+    ]));
+    tr.appendChild(el('td', {}, [
+      el('div', { text: l.category || '—' }),
+      l.department ? el('div', { class: 'cell-sub', text: l.department }) : null,
+    ]));
+    var timeCell = el('td', { class: 'nowrap' });
+    if (l.startTime && l.endTime) timeCell.textContent = l.startTime + '–' + l.endTime;
+    else if (l.timeNote && !(l.durationMin > 0)) timeCell.appendChild(el('span', { class: 'time-note', text: l.timeNote }));
+    else timeCell.textContent = '—';
+    tr.appendChild(timeCell);
+    tr.appendChild(el('td', { class: 'num', text: l.durationMin > 0 ? fmtDuration(l.durationMin) : '—' }));
+    tr.appendChild(el('td', {}, [l.isAdditional ? el('span', { class: 'badge additional', text: '+ Additional' }) : null]));
+    var so = el('td', { class: 'nowrap' });
+    if (l.isAdditional) {
+      if (l.smartOffice === 'Done') so.appendChild(statusBadge('good', 'Entered'));
+      else if (l.smartOffice === 'Pending') so.appendChild(statusBadge('warning', 'Pending'));
+      else so.appendChild(el('span', { class: 'muted small', text: 'Not tracked' }));
+    }
+    tr.appendChild(so);
+    tr.appendChild(el('td', { class: 'nowrap', text: l.status || '—' }));
+    tr.appendChild(el('td', { class: 'nowrap' }, [
+      el('button', { type: 'button', class: 'btn small', text: 'Edit', onclick: function () { startEdit(l); } }),
+      ' ',
+      el('button', { type: 'button', class: 'btn small danger', text: 'Delete', onclick: function () { removeLog(l); } }),
+    ]));
+    return tr;
+  }
+
+  function removeLog(l) {
+    var what = fmtDate(l.date) + ': ' + (l.activity.length > 80 ? l.activity.slice(0, 80) + '…' : l.activity);
+    if (!window.confirm('Delete this entry?\n\n' + what)) return;
+    call('deleteTask', l.id)
+      .then(function () {
+        state.dirtyDash = true;
+        toast('Entry deleted');
+        loadLogs();
+      })
+      .catch(function (err) { toast(errText(err), true); });
+  }
+
+  /* --------------------------------------------------------- dashboard */
+
+  function setupDashFilters() {
+    setupRangeFilter('d', 'last-3-months', loadDash);
+    if (chartsAvailable) {
+      Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+      Chart.defaults.font.size = 12;
+      Chart.register(tipLabelsPlugin);
+    }
+  }
+
+  function loadDash() {
+    var req = ++state.dashReq;
+    var box = $('#dash');
+    box.classList.add('is-loading'); // keep the previous render visible while refetching
+    call('getDashboard', readRange('d'))
+      .then(function (d) {
+        if (req !== state.dashReq) return;
+        state.dirtyDash = false;
+        state.dash = d;
+        renderDash(d);
+      })
+      .catch(function (err) { if (req === state.dashReq) toast(errText(err), true); })
+      .then(function () { if (req === state.dashReq) box.classList.remove('is-loading'); });
+  }
+
+  function theme() {
+    return {
+      text: cssVar('--text'),
+      text2: cssVar('--text-2'),
+      grid: cssVar('--grid'),
+      axis: cssVar('--axis'),
+      surface: cssVar('--surface'),
+      series1: cssVar('--series-1'),
+    };
+  }
+
+  function renderDash(d) {
+    var t = d.tiles;
+    var hero = clear($('#hero-value'));
+    hero.appendChild(document.createTextNode(hours1(t.additionalMin).toLocaleString()));
+    hero.appendChild(el('small', { text: 'h' }));
+    $('#hero-note').textContent = t.additionalCount.toLocaleString() + (t.additionalCount === 1 ? ' task' : ' tasks') +
+      ' · ' + fmtRange(d.range);
+
+    var tiles = clear($('#tiles'));
+    [
+      { label: 'This week', value: fmtDuration(t.thisWeekAdditionalMin), hint: 'Additional, since Monday' },
+      { label: 'This month', value: fmtDuration(t.thisMonthAdditionalMin), hint: 'Additional, month to date' },
+      { label: 'Share that is additional', value: t.additionalPct + '%', hint: 'Of ' + fmtDuration(t.totalMin) + ' logged in this period' },
+      { label: 'Total time logged', value: fmtDuration(t.totalMin), hint: t.totalCount.toLocaleString() + ' tasks in this period' },
+      { label: 'Smart Office pending', value: t.smartOfficePending.toLocaleString(), hint: 'Additional entries not yet entered' },
+      { label: 'Entries without a time', value: t.noTimeCount.toLocaleString(), hint: 'They add 0 hours until a time is added' },
+    ].forEach(function (x) {
+      tiles.appendChild(el('div', { class: 'tile' }, [
+        el('div', { class: 'label', text: x.label }),
+        el('div', { class: 'value', text: x.value }),
+        el('div', { class: 'hint', text: x.hint }),
+      ]));
+    });
+
+    renderTrend(d);
+    renderRanked('category', d.byCategory);
+    renderRanked('department', d.byDepartment);
+    var modes = state.boot.lists.WorkModes;
+    renderSegmented($('#seg-workmode'), d.byWorkMode, function (g) {
+      if (g.label === 'Not set') return { fill: 'var(--neutral)', ink: 'var(--ink-neutral)' };
+      var i = modes.indexOf(g.label);
+      if (i < 0) i = modes.length + d.byWorkMode.indexOf(g);
+      var slot = (i % 8) + 1;
+      return { fill: 'var(--series-' + slot + ')', ink: slot === 4 ? 'var(--ink-series-4)' : 'var(--ink-series)' };
+    });
+    renderSegmented($('#seg-value'), d.byValue.map(function (g) {
+      var named = { HV: 'HV - High value', LV: 'LV - Low value', NV: 'NV - No value' };
+      return { label: named[g.label] || g.label, key: g.label, min: g.min, count: g.count };
+    }), function (g) {
+      var order = { HV: 1, LV: 2, NV: 3 };
+      if (order[g.key]) return { fill: 'var(--ord-' + order[g.key] + ')', ink: 'var(--ink-ord-' + order[g.key] + ')' };
+      return { fill: 'var(--neutral)', ink: 'var(--ink-neutral)' };
+    });
+    renderEmployees(d.employees);
+    renderRecent(d.recent);
+  }
+
+  function tooltipOptions(th, titleFn, labelFn) {
+    return {
+      backgroundColor: th.surface,
+      titleColor: th.text2,
+      bodyColor: th.text,
+      borderColor: th.axis,
+      borderWidth: 1,
+      padding: 10,
+      displayColors: false,
+      titleFont: { weight: '500', size: 12 },
+      bodyFont: { weight: '600', size: 14 },
+      callbacks: { title: titleFn, label: labelFn },
+    };
+  }
+
+  function placeChart(key, canvas, config) {
+    if (state.charts[key]) state.charts[key].destroy();
+    state.charts[key] = new Chart(canvas, config);
+  }
+
+  function setTable(detailsId, headers, rows) {
+    var det = $('#' + detailsId);
+    var summary = det.querySelector('summary');
+    clear(det).appendChild(summary);
+    var table = el('table', { class: 'data' });
+    var thead = el('tr');
+    headers.forEach(function (h, i) { thead.appendChild(el('th', { class: i ? 'num' : null, text: h })); });
+    table.appendChild(el('thead', {}, [thead]));
+    var tbody = el('tbody');
+    rows.forEach(function (r) {
+      var tr = el('tr');
+      r.forEach(function (c, i) { tr.appendChild(el('td', { class: i ? 'num' : null, text: c })); });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    det.appendChild(table);
+    if (!chartsAvailable) det.open = true;
+  }
+
+  function periodTitle(gran, key) {
+    if (gran === 'month') { var p = isoParts(key); return MONTHS[p[1] - 1] + ' ' + p[0]; }
+    if (gran === 'week') return 'Week of ' + fmtDate(key);
+    return dayName(key) + ', ' + fmtDate(key);
+  }
+
+  function renderTrend(d) {
+    var tr = d.trend;
+    var unit = { day: 'day', week: 'week', month: 'month' }[tr.granularity];
+    $('#trend-title').textContent = 'Additional hours per ' + unit;
+    $('#trend-sub').textContent = fmtRange(d.range) + (tr.granularity === 'week' ? ' · weeks start on Monday' : '');
+    setTable('trend-table', ['Period', 'Additional', 'Total logged'], tr.keys.map(function (k, i) {
+      return [periodTitle(tr.granularity, k), fmtDuration(tr.additionalMin[i]), fmtDuration(tr.totalMin[i])];
+    }));
+    var canvas = $('#chart-trend');
+    if (!chartsAvailable) { canvas.parentNode.hidden = true; return; }
+    var th = theme();
+    canvas.setAttribute('aria-label', 'Additional hours per ' + unit + ', ' + fmtRange(d.range) + '. Table view below.');
+    placeChart('trend', canvas, {
+      type: 'bar',
+      data: {
+        labels: tr.labels,
+        datasets: [{
+          label: 'Additional hours',
+          data: tr.additionalMin.map(hours1),
+          backgroundColor: th.series1,
+          hoverBackgroundColor: th.series1,
+          borderRadius: 4,
+          borderSkipped: 'start',
+          maxBarThickness: 24,
+          categoryPercentage: 0.8,
+          barPercentage: 0.9,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: tooltipOptions(th,
+            function (items) { return periodTitle(tr.granularity, tr.keys[items[0].dataIndex]); },
+            function (item) {
+              var i = item.dataIndex;
+              return fmtDuration(tr.additionalMin[i]) + ' additional (of ' + fmtDuration(tr.totalMin[i]) + ' logged)';
+            }),
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            border: { color: th.axis },
+            ticks: { color: th.text2, maxRotation: 0, autoSkip: true, autoSkipPadding: 14 },
+          },
+          y: {
+            beginAtZero: true,
+            grid: { color: th.grid },
+            border: { display: false },
+            ticks: { color: th.text2, precision: 0, callback: function (v) { return v + ' h'; } },
+          },
+        },
+      },
+    });
+  }
+
+  /** Draws each bar's value just past its tip (horizontal bars only). */
+  var tipLabelsPlugin = {
+    id: 'tipLabels',
+    afterDatasetsDraw: function (chart, args, opts) {
+      if (!opts || !opts.enabled) return;
+      var meta = chart.getDatasetMeta(0);
+      var ctx = chart.ctx;
+      ctx.save();
+      ctx.fillStyle = opts.color;
+      ctx.font = '600 12px ' + Chart.defaults.font.family;
+      ctx.textBaseline = 'middle';
+      meta.data.forEach(function (bar, i) {
+        var v = chart.data.datasets[0].data[i];
+        if (!v) return;
+        ctx.fillText(opts.format(i), bar.x + 6, bar.y);
+      });
+      ctx.restore();
+    },
+  };
+
+  function shorten(s, n) { return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+
+  function renderRanked(key, groups) {
+    var box = $('#box-' + key);
+    var canvas = $('#chart-' + key);
+    var total = groups.reduce(function (a, g) { return a + g.min; }, 0);
+    setTable(key + '-table', [key === 'category' ? 'Category' : 'Department', 'Additional', 'Share', 'Tasks'], groups.map(function (g) {
+      var label = g.folded ? g.label + ' (' + g.folded + ' more)' : g.label;
+      return [label, fmtDuration(g.min), pct(g.min, total) + '%', String(g.count)];
+    }));
+    var old = box.querySelector('.chart-fallback');
+    if (old) old.remove();
+    if (!groups.length || !total) {
+      canvas.hidden = true;
+      box.style.height = 'auto';
+      if (state.charts[key]) { state.charts[key].destroy(); delete state.charts[key]; }
+      box.appendChild(el('p', { class: 'chart-fallback', text: 'No additional time in this period.' }));
+      return;
+    }
+    if (!chartsAvailable) { box.hidden = true; return; }
+    canvas.hidden = false;
+    box.style.height = (groups.length * 34 + 40) + 'px'; // grow with the rows so the axis is never clipped
+    var th = theme();
+    placeChart(key, canvas, {
+      type: 'bar',
+      data: {
+        labels: groups.map(function (g) { return g.label; }),
+        datasets: [{
+          data: groups.map(function (g) { return hours1(g.min); }),
+          backgroundColor: th.series1,
+          hoverBackgroundColor: th.series1,
+          borderRadius: 4,
+          borderSkipped: 'start',
+          maxBarThickness: 20,
+          categoryPercentage: 0.8,
+          barPercentage: 0.9,
+        }],
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        layout: { padding: { right: 64 } },
+        interaction: { mode: 'index', axis: 'y', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tipLabels: { enabled: true, color: th.text, format: function (i) { return fmtHours(groups[i].min); } },
+          tooltip: tooltipOptions(th,
+            function (items) {
+              var g = groups[items[0].dataIndex];
+              return g.folded ? g.label + ' (' + g.folded + ' smaller groups)' : g.label;
+            },
+            function (item) {
+              var g = groups[item.dataIndex];
+              return fmtDuration(g.min) + ' · ' + pct(g.min, total) + '% · ' + g.count + (g.count === 1 ? ' task' : ' tasks');
+            }),
+        },
+        scales: {
+          x: {
+            beginAtZero: true,
+            grid: { color: th.grid },
+            border: { display: false },
+            ticks: { color: th.text2, precision: 0, callback: function (v) { return v + ' h'; } },
+          },
+          y: {
+            grid: { display: false },
+            border: { color: th.axis },
+            // Shorten to fit the chart's width so a label is never clipped; the full name is in the tooltip and table.
+            ticks: {
+              color: th.text,
+              autoSkip: false,
+              callback: function (v, i) { return shorten(groups[i].label, this.chart.width < 480 ? 16 : 30); },
+            },
+          },
+        },
+      },
+    });
+  }
+
+  /* tall segmented bar: one whole split into parts, labels inside only when they fit */
+  function renderSegmented(container, groups, colorFor) {
+    clear(container);
+    var parts = groups.filter(function (g) { return g.min > 0; });
+    var total = parts.reduce(function (a, g) { return a + g.min; }, 0);
+    if (!total) {
+      container.appendChild(el('div', { class: 'segbar empty-bar', 'aria-hidden': 'true' }));
+      container.appendChild(el('p', { class: 'muted small', text: 'No additional time in this period.' }));
+      return;
+    }
+    var bar = el('div', { class: 'segbar', role: 'list' });
+    var legend = el('ul', { class: 'legend' });
+    var rows = [];
+    parts.forEach(function (g) {
+      var c = colorFor(g);
+      var share = pct(g.min, total);
+      var desc = g.label + ': ' + fmtDuration(g.min) + ' (' + share + '%)';
+      var seg = el('div', {
+        class: 'seg', role: 'listitem', tabindex: '0', 'aria-label': desc,
+        style: 'flex-grow:' + g.min + ';background:' + c.fill + ';color:' + c.ink,
+      }, [el('span', { text: share + '%' })]);
+      bindTip(seg, g.label, fmtDuration(g.min) + ' · ' + share + '%');
+      bar.appendChild(seg);
+      legend.appendChild(el('li', {}, [
+        el('span', { class: 'swatch', style: 'background:' + c.fill, 'aria-hidden': 'true' }),
+        g.label + ' ',
+        el('b', { text: fmtHours(g.min) }),
+      ]));
+      rows.push([g.label, fmtDuration(g.min), share + '%']);
+    });
+    container.appendChild(bar);
+    container.appendChild(legend);
+    var det = el('details', { class: 'table-view' }, [el('summary', { text: 'View as table' })]);
+    var table = el('table', { class: 'data' });
+    var head = el('tr', {}, [el('th', { text: 'Group' }), el('th', { class: 'num', text: 'Additional' }), el('th', { class: 'num', text: 'Share' })]);
+    table.appendChild(el('thead', {}, [head]));
+    var tbody = el('tbody');
+    rows.forEach(function (r) {
+      tbody.appendChild(el('tr', {}, [el('td', { text: r[0] }), el('td', { class: 'num', text: r[1] }), el('td', { class: 'num', text: r[2] })]));
+    });
+    table.appendChild(tbody);
+    det.appendChild(table);
+    container.appendChild(det);
+    // A block too narrow for its label prints none (hover, focus and the table still give the value).
+    requestAnimationFrame(function () {
+      Array.prototype.forEach.call(bar.children, function (seg) {
+        var span = seg.firstChild;
+        span.style.visibility = span.offsetWidth + 16 > seg.clientWidth ? 'hidden' : 'visible';
+      });
+    });
+  }
+
+  function bindTip(node, title, value) {
+    var tip = $('#tooltip');
+    var show = function () {
+      clear(tip);
+      tip.appendChild(el('b', { text: value }));
+      tip.appendChild(document.createTextNode(title));
+      tip.hidden = false;
+      var r = node.getBoundingClientRect();
+      var left = Math.min(window.innerWidth - tip.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tip.offsetWidth / 2));
+      tip.style.left = left + 'px';
+      tip.style.top = Math.max(8, r.top - tip.offsetHeight - 8) + 'px';
+    };
+    var hide = function () { tip.hidden = true; };
+    node.addEventListener('pointerenter', show);
+    node.addEventListener('pointerleave', hide);
+    node.addEventListener('focus', show);
+    node.addEventListener('blur', hide);
+  }
+
+  function renderEmployees(list) {
+    var card = $('#employees-card');
+    if (!list) { card.hidden = true; return; }
+    card.hidden = false;
+    var body = clear($('#employees-body'));
+    list.forEach(function (e) {
+      var tr = el('tr', {
+        class: 'clickable', tabindex: '0', title: 'Show only ' + e.name,
+        onclick: function () { pickEmployee(e.email); },
+        onkeydown: function (ev) { if (ev.key === 'Enter') pickEmployee(e.email); },
+      }, [
+        el('td', {}, [el('div', { text: e.name }), el('div', { class: 'cell-sub', text: e.email })]),
+        el('td', { class: 'num', text: fmtDuration(e.additionalMin) }),
+        el('td', { class: 'num', text: fmtDuration(e.totalMin) }),
+        el('td', { class: 'num', text: e.additionalCount.toLocaleString() }),
+        el('td', { class: 'num', text: e.pending.toLocaleString() }),
+      ]);
+      body.appendChild(tr);
+    });
+    if (!list.length) body.appendChild(el('tr', {}, [el('td', { class: 'empty', colspan: '5', text: 'No employees yet.' })]));
+  }
+
+  function pickEmployee(email) {
+    var sel = $('#d-employee');
+    if (!Array.prototype.some.call(sel.options, function (o) { return o.value === email; })) {
+      sel.appendChild(el('option', { value: email, text: email }));
+    }
+    sel.value = email;
+    loadDash();
+  }
+
+  function renderRecent(list) {
+    var ul = clear($('#recent-list'));
+    if (!list.length) {
+      ul.appendChild(el('li', { class: 'muted', text: 'No additional time in this period.' }));
+      return;
+    }
+    var showName = isAdmin() && !$('#d-employee').value;
+    list.forEach(function (l) {
+      var sub = [];
+      if (showName) sub.push(l.name || l.email);
+      if (l.category) sub.push(l.category);
+      if (l.startTime && l.endTime) sub.push(l.startTime + '–' + l.endTime);
+      ul.appendChild(el('li', {}, [
+        el('span', { class: 'when', text: fmtDate(l.date) }),
+        el('span', { class: 'what' }, [el('div', { text: l.activity }), sub.length ? el('div', { class: 'cell-sub', text: sub.join(' · ') }) : null]),
+        el('span', { class: 'dur', text: l.durationMin > 0 ? fmtDuration(l.durationMin) : '—' }),
+      ]));
+    });
+  }
+})();
+</script>

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <?!= include_('styles'); ?>
+</head>
+<body>
+  <main style="max-width:560px; padding-top:80px">
+    <div class="card">
+      <h1 class="view-title">No access yet</h1>
+      <? if (email) { ?>
+        <p>You are signed in as <b><?= email ?></b>, but this account is not on the WorkTracker staff list.</p>
+      <? } else { ?>
+        <p>We couldn't read your Google account. Open this link while signed in to your company Google account.</p>
+      <? } ?>
+      <p class="muted">Ask a WorkTracker admin to add your email to the <b>Users</b> tab, then reload this page.</p>
+    </div>
+  </main>
+</body>
+</html>
