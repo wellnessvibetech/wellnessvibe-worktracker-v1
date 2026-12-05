@@ -93,13 +93,14 @@ function setupUsers_(ss, owner, notes) {
   var roleCol = columnOf_(sh, 'Role');
   var activeCol = columnOf_(sh, 'Active');
   sh.getRange(2, roleCol, rows, 1).setDataValidation(
-    SpreadsheetApp.newDataValidation().requireValueInList([ROLES.ADMIN, ROLES.STAFF], true).setAllowInvalid(false).build());
+    SpreadsheetApp.newDataValidation().requireValueInList([ROLES.ADMIN, ROLES.HR, ROLES.PC, ROLES.STAFF], true).setAllowInvalid(false).build());
   sh.getRange(2, activeCol, rows, 1).setDataValidation(
     SpreadsheetApp.newDataValidation().requireValueInList(['Yes', 'No'], true).setAllowInvalid(false).build());
   if (!sh.getRange('F1').getValue()) {
     sh.getRange('F1').setValue('How to use');
     sh.getRange('F2').setValue('One row per employee. Email must be their company Google account. ' +
-      'Role: Admin sees everyone\'s logs; Staff sees only their own. Active: No blocks access (blank counts as Yes).');
+      'Role: Admin, HR and PC can add/edit tasks for any employee and view all logs; Staff sees only their own. ' +
+      'Active: No blocks access (blank counts as Yes).');
     sh.getRange('F1').setFontWeight('bold');
     sh.setColumnWidth(6, 420);
     sh.getRange('F2').setWrap(true);

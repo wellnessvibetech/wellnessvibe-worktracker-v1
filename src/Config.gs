@@ -23,7 +23,7 @@ var LOG_HEADERS = [
 
 var USER_HEADERS = ['Email', 'Name', 'Role', 'Active'];
 
-var ROLES = { ADMIN: 'Admin', STAFF: 'Staff' };
+var ROLES = { ADMIN: 'Admin', HR: 'HR', PC: 'PC', STAFF: 'Staff' };
 
 var SOURCES = { WEB: 'WebApp', IMPORT: 'Import' };
 

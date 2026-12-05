@@ -15,12 +15,17 @@ function ownerEmail_() {
   return String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
 }
 
+function canManageAll_(role) {
+  return role === ROLES.ADMIN || role === ROLES.HR || role === ROLES.PC;
+}
+
 function toAuthUser_(match, selectionAllowed) {
   return {
     email: match.email,
     name: match.name,
     role: match.role,
     isAdmin: match.role === ROLES.ADMIN,
+    canManageAll: canManageAll_(match.role),
     selectionAllowed: !!selectionAllowed,
   };
 }
@@ -80,7 +85,7 @@ function requireAdmin_(requestedEmail) {
 }
 
 function assertCanEdit_(user, log) {
-  if (!user.isAdmin && log.email !== user.email) {
+  if (!user.canManageAll && log.email !== user.email) {
     throw new Error('You can only change your own entries.');
   }
 }

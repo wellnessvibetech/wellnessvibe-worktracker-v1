@@ -110,13 +110,13 @@ function validateTask_(input, ctx) {
 
 /**
  * Turns the browser's filter into a safe server-side filter.
- * Staff are always limited to their own email; asking for someone else's is refused.
+ * Staff are always limited to their own email; Admin, HR and PC can view any employee.
  */
 function normalizeFilter_(filter, user, today) {
   filter = filter || {};
   var requested = String(filter.email || '').trim().toLowerCase();
   var email;
-  if (user.isAdmin) {
+  if (user.canManageAll) {
     email = requested; // '' = everyone
   } else {
     if (requested && requested !== user.email) throw new Error('You can only see your own entries.');
@@ -125,6 +125,7 @@ function normalizeFilter_(filter, user, today) {
   return {
     email: email,
     range: resolveRange_(String(filter.preset || ''), today, filter.from, filter.to),
+    workMode: cleanText_(filter.workMode, LIMITS.LIST_VALUE),
     additionalOnly: filter.additionalOnly === true || filter.additionalOnly === 'true',
     category: cleanText_(filter.category, LIMITS.LIST_VALUE),
     search: cleanText_(filter.search, 100).toLowerCase(),
@@ -138,13 +139,20 @@ function inRange_(date, range) {
   return true;
 }
 
+function matchesWorkMode_(log, workMode) {
+  if (!workMode) return true;
+  if (workMode === '__unset__') return !log.workMode;
+  return log.workMode === workMode;
+}
+
 function matchesFilter_(log, f) {
   if (f.email && log.email !== f.email) return false;
   if (!inRange_(log.date, f.range)) return false;
+  if (!matchesWorkMode_(log, f.workMode)) return false;
   if (f.additionalOnly && !log.isAdditional) return false;
   if (f.category && log.category !== f.category) return false;
   if (f.search) {
-    var hay = (log.activity + ' ' + log.withWhom + ' ' + log.notes + ' ' + log.name).toLowerCase();
+    var hay = (log.activity + ' ' + log.withWhom + ' ' + log.notes + ' ' + log.name + ' ' + log.workMode).toLowerCase();
     if (hay.indexOf(f.search) === -1) return false;
   }
   return true;

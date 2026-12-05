@@ -3,18 +3,30 @@
 <head>
   <base target="_top">
   <meta charset="utf-8">
+  <script>try{var t=localStorage.getItem('wv-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
   <?!= include_('styles'); ?>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">WellnessVibe WorkTracker</div>
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15"/><path d="M5 19 13 11"/></svg>
+      </span>
+      <span>WellnessVibe WorkTracker</span>
+    </div>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Sections" hidden>
       <button class="tab" role="tab" id="tab-btn-add" aria-controls="view-add" aria-selected="true" data-view="add">Add task</button>
       <button class="tab" role="tab" id="tab-btn-logs" aria-controls="view-logs" aria-selected="false" data-view="logs">My logs</button>
       <button class="tab" role="tab" id="tab-btn-dash" aria-controls="view-dash" aria-selected="false" data-view="dash">Dashboard</button>
     </nav>
-    <div class="who" id="who"></div>
+    <div class="topbar-right">
+      <div class="who" id="who"></div>
+      <button type="button" class="icon-btn" id="theme-btn" aria-label="Toggle day or night mode" title="Switch theme"></button>
+    </div>
   </header>
 
   <main>
@@ -50,17 +62,26 @@
           </span>
           <span>
             <span class="t">Additional working time</span><br>
-            <span class="d">Turn on for work done beyond your normal hours: early mornings, late evenings, weekends, holidays or leave days.</span>
+            <span class="d">Optional: turn on only for work beyond normal hours (early mornings, late evenings, weekends, holidays or leave). All tasks count toward overall time.</span>
           </span>
         </label>
 
         <div class="form-grid" style="margin-top:16px">
+          <label class="field full" id="f-employee-wrap" hidden>
+            <span>Employee (task logged for)</span>
+            <select id="f-employee"></select>
+          </label>
           <label class="field">
             <span class="req">Date</span>
             <input type="date" id="f-date" required>
             <span class="day-label" id="f-day"></span>
           </label>
-          <label class="field" id="smart-office-field" hidden>
+          <div class="field">
+            <span>Work mode (Office / Home)</span>
+            <div class="mode-pills" id="workmode-pills" role="group" aria-label="Quick work mode"></div>
+            <select id="f-workmode" aria-label="Work mode"></select>
+          </div>
+          <label class="field full" id="smart-office-field" hidden>
             <span>Entered in Smart Office?</span>
             <select id="f-smart"></select>
           </label>
@@ -107,15 +128,10 @@
           </div>
 
           <label class="field">
-            <span>Work mode</span>
-            <select id="f-workmode"></select>
-          </label>
-          <label class="field">
             <span>Value of the work</span>
             <select id="f-value"></select>
           </label>
-
-          <label class="field full">
+          <label class="field">
             <span>Notes</span>
             <textarea id="f-notes" maxlength="2000" rows="2" placeholder="Optional"></textarea>
           </label>
@@ -138,6 +154,7 @@
         <label class="field" id="l-from-wrap" hidden><span>From</span><input type="date" id="l-from"></label>
         <label class="field" id="l-to-wrap" hidden><span>To</span><input type="date" id="l-to"></label>
         <label class="field" id="l-employee-wrap" hidden><span>Employee</span><select id="l-employee"></select></label>
+        <label class="field"><span>Work mode</span><select id="l-workmode"></select></label>
         <label class="field"><span>Category</span><select id="l-category"></select></label>
         <label class="field grow"><span>Search</span><input type="search" id="l-search" placeholder="Activity, person, notes…"></label>
         <label class="check"><input type="checkbox" id="l-additional"> Additional only</label>
@@ -158,18 +175,20 @@
 
     <!-- ============================ DASHBOARD ============================ -->
     <section id="view-dash" role="tabpanel" aria-labelledby="tab-btn-dash" hidden>
-      <h1 class="view-title">Additional working time</h1>
+      <h1 class="view-title">Work time overview</h1>
       <div class="filters">
         <label class="field"><span>Period</span><select id="d-preset"></select></label>
         <label class="field" id="d-from-wrap" hidden><span>From</span><input type="date" id="d-from"></label>
         <label class="field" id="d-to-wrap" hidden><span>To</span><input type="date" id="d-to"></label>
         <label class="field" id="d-employee-wrap" hidden><span>Employee</span><select id="d-employee"></select></label>
+        <label class="field"><span>Work mode</span><select id="d-workmode"></select></label>
+        <label class="check"><input type="checkbox" id="d-additional"> Additional only</label>
       </div>
 
       <div class="dash" id="dash">
         <div class="hero-row">
           <div class="card hero">
-            <div class="label">Additional time in this period</div>
+            <div class="label" id="hero-label">Total time logged</div>
             <div class="value" id="hero-value">–</div>
             <div class="note" id="hero-note"></div>
           </div>
@@ -177,36 +196,36 @@
         </div>
 
         <div class="card" style="margin-bottom:16px">
-          <h3 id="trend-title">Additional hours over time</h3>
+          <h3 id="trend-title">Hours over time</h3>
           <p class="sub" id="trend-sub"></p>
-          <div class="chart-box" style="height:280px"><canvas id="chart-trend" role="img" aria-label="Additional hours over time"></canvas></div>
+          <div class="chart-box" style="height:280px"><canvas id="chart-trend" role="img" aria-label="Hours over time"></canvas></div>
           <details class="table-view" id="trend-table"><summary>View as table</summary></details>
         </div>
 
         <div class="grid-2">
           <div class="card">
             <h3>By category</h3>
-            <p class="sub">Additional hours, largest first</p>
-            <div class="chart-box" id="box-category"><canvas id="chart-category" role="img" aria-label="Additional hours by category"></canvas></div>
+            <p class="sub" id="cat-sub">Logged hours, largest first</p>
+            <div class="chart-box" id="box-category"><canvas id="chart-category" role="img" aria-label="Hours by category"></canvas></div>
             <details class="table-view" id="category-table"><summary>View as table</summary></details>
           </div>
           <div class="card">
             <h3>By department</h3>
-            <p class="sub">Additional hours, largest first</p>
-            <div class="chart-box" id="box-department"><canvas id="chart-department" role="img" aria-label="Additional hours by department"></canvas></div>
+            <p class="sub" id="dept-sub">Logged hours, largest first</p>
+            <div class="chart-box" id="box-department"><canvas id="chart-department" role="img" aria-label="Hours by department"></canvas></div>
             <details class="table-view" id="department-table"><summary>View as table</summary></details>
           </div>
         </div>
 
         <div class="grid-2">
           <div class="card">
-            <h3>Where the additional time was worked</h3>
-            <p class="sub">Share of additional hours by work mode</p>
+            <h3>Office vs Home &amp; work modes</h3>
+            <p class="sub">Share of logged hours by work mode</p>
             <div id="seg-workmode"></div>
           </div>
           <div class="card">
-            <h3>Value of the additional time</h3>
-            <p class="sub">Share of additional hours by HV / LV / NV</p>
+            <h3>Value of the work</h3>
+            <p class="sub">Share of logged hours by HV / LV / NV</p>
             <div id="seg-value"></div>
           </div>
         </div>
@@ -217,8 +236,8 @@
           <div class="table-wrap">
             <table class="data">
               <thead><tr>
-                <th>Employee</th><th class="num">Additional</th><th class="num">Total logged</th>
-                <th class="num">Additional tasks</th><th class="num">Smart Office pending</th>
+                <th>Employee</th><th class="num">Total logged</th><th class="num">Office</th><th class="num">Home</th>
+                <th class="num">Additional</th><th class="num">Smart Office pending</th>
               </tr></thead>
               <tbody id="employees-body"></tbody>
             </table>
@@ -226,7 +245,7 @@
         </div>
 
         <div class="card">
-          <h3>Latest additional-time entries</h3>
+          <h3>Latest entries</h3>
           <p class="sub">The 10 most recent in this period</p>
           <ul class="recent-list" id="recent-list"></ul>
         </div>

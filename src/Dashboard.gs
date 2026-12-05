@@ -18,24 +18,42 @@ function sumMinutes_(list) {
 
 function buildDashboard_(rows, scopedRows, range, today, opts) {
   opts = opts || {};
+  var office = rows.filter(function (r) { return r.workMode === 'Office'; });
+  var home = rows.filter(function (r) { return r.workMode === 'Home'; });
   var additional = rows.filter(function (r) { return r.isAdditional; });
-  var additionalMin = sumMinutes_(additional);
+
   var totalMin = sumMinutes_(rows);
+  var officeMin = sumMinutes_(office);
+  var homeMin = sumMinutes_(home);
+  var additionalMin = sumMinutes_(additional);
+  var otherModeMin = Math.max(0, totalMin - officeMin - homeMin);
 
   var weekFrom = weekStartIso_(today);
   var monthFrom = monthStartIso_(today);
-  var scopedAdditional = scopedRows.filter(function (r) { return r.isAdditional; });
+  var thisWeekRows = scopedRows.filter(function (r) { return r.date >= weekFrom && r.date <= today; });
+  var thisMonthRows = scopedRows.filter(function (r) { return r.date >= monthFrom && r.date <= today; });
 
   var tiles = {
-    additionalMin: additionalMin,
-    additionalCount: additional.length,
     totalMin: totalMin,
     totalCount: rows.length,
+    officeMin: officeMin,
+    officeCount: office.length,
+    homeMin: homeMin,
+    homeCount: home.length,
+    otherModeMin: otherModeMin,
+    additionalMin: additionalMin,
+    additionalCount: additional.length,
     additionalPct: totalMin ? Math.round((additionalMin / totalMin) * 100) : 0,
     smartOfficePending: additional.filter(function (r) { return r.smartOffice === 'Pending'; }).length,
     noTimeCount: rows.filter(function (r) { return !!r.timeNote && !(r.durationMin > 0); }).length,
-    thisWeekAdditionalMin: sumMinutes_(scopedAdditional.filter(function (r) { return r.date >= weekFrom && r.date <= today; })),
-    thisMonthAdditionalMin: sumMinutes_(scopedAdditional.filter(function (r) { return r.date >= monthFrom && r.date <= today; })),
+    thisWeekTotalMin: sumMinutes_(thisWeekRows),
+    thisWeekOfficeMin: sumMinutes_(thisWeekRows.filter(function (r) { return r.workMode === 'Office'; })),
+    thisWeekHomeMin: sumMinutes_(thisWeekRows.filter(function (r) { return r.workMode === 'Home'; })),
+    thisWeekAdditionalMin: sumMinutes_(thisWeekRows.filter(function (r) { return r.isAdditional; })),
+    thisMonthTotalMin: sumMinutes_(thisMonthRows),
+    thisMonthOfficeMin: sumMinutes_(thisMonthRows.filter(function (r) { return r.workMode === 'Office'; })),
+    thisMonthHomeMin: sumMinutes_(thisMonthRows.filter(function (r) { return r.workMode === 'Home'; })),
+    thisMonthAdditionalMin: sumMinutes_(thisMonthRows.filter(function (r) { return r.isAdditional; })),
   };
 
   var resolved = resolveDisplayRange_(rows, range, today);
@@ -44,12 +62,12 @@ function buildDashboard_(rows, scopedRows, range, today, opts) {
     range: resolved,
     tiles: tiles,
     trend: buildTrend_(rows, resolved.from, resolved.to),
-    byCategory: rankedGroups_(additional, 'category'),
-    byDepartment: rankedGroups_(additional, 'department'),
-    byWorkMode: orderedGroups_(additional, 'workMode', opts.workModes || []),
-    byValue: orderedGroups_(additional, 'value', ['HV', 'LV', 'NV']),
+    byCategory: rankedGroups_(rows, 'category'),
+    byDepartment: rankedGroups_(rows, 'department'),
+    byWorkMode: orderedGroups_(rows, 'workMode', opts.workModes || []),
+    byValue: orderedGroups_(rows, 'value', ['HV', 'LV', 'NV']),
     employees: opts.employees ? employeeTable_(rows, opts.employees) : null,
-    recent: additional.slice().sort(compareLogsDesc_).slice(0, 10).map(toClient_),
+    recent: rows.slice().sort(compareLogsDesc_).slice(0, 10).map(toClient_),
   };
 }
 
@@ -101,18 +119,28 @@ function buildTrend_(rows, from, to) {
     key = nextBucket_(key, gran);
   }
   var additionalMin = keys.map(function () { return 0; });
+  var officeMin = keys.map(function () { return 0; });
+  var homeMin = keys.map(function () { return 0; });
+  var otherMin = keys.map(function () { return 0; });
   var totalMin = keys.map(function () { return 0; });
   rows.forEach(function (r) {
     if (!r.date) return;
     var i = pos[bucketKey_(r.date, gran)];
     if (i === undefined) return;
-    totalMin[i] += Number(r.durationMin) || 0;
-    if (r.isAdditional) additionalMin[i] += Number(r.durationMin) || 0;
+    var m = Number(r.durationMin) || 0;
+    totalMin[i] += m;
+    if (r.workMode === 'Office') officeMin[i] += m;
+    else if (r.workMode === 'Home') homeMin[i] += m;
+    else otherMin[i] += m;
+    if (r.isAdditional) additionalMin[i] += m;
   });
   return {
     granularity: gran,
     keys: keys,
     labels: keys.map(function (k) { return bucketLabel_(k, gran); }),
+    officeMin: officeMin,
+    homeMin: homeMin,
+    otherMin: otherMin,
     additionalMin: additionalMin,
     totalMin: totalMin,
   };
@@ -164,13 +192,16 @@ function orderedGroups_(list, field, order) {
 function employeeTable_(rows, users) {
   var map = {};
   users.forEach(function (u) {
-    if (u.active) map[u.email] = { email: u.email, name: u.name, additionalMin: 0, totalMin: 0, additionalCount: 0, pending: 0 };
+    if (u.active) map[u.email] = { email: u.email, name: u.name, role: u.role || '', officeMin: 0, homeMin: 0, additionalMin: 0, totalMin: 0, additionalCount: 0, totalCount: 0, pending: 0 };
   });
   rows.forEach(function (r) {
-    if (!map[r.email]) map[r.email] = { email: r.email, name: r.name || r.email, additionalMin: 0, totalMin: 0, additionalCount: 0, pending: 0 };
+    if (!map[r.email]) map[r.email] = { email: r.email, name: r.name || r.email, role: '', officeMin: 0, homeMin: 0, additionalMin: 0, totalMin: 0, additionalCount: 0, totalCount: 0, pending: 0 };
     var e = map[r.email];
     var m = Number(r.durationMin) || 0;
     e.totalMin += m;
+    e.totalCount += 1;
+    if (r.workMode === 'Office') e.officeMin += m;
+    else if (r.workMode === 'Home') e.homeMin += m;
     if (r.isAdditional) {
       e.additionalMin += m;
       e.additionalCount += 1;
@@ -178,6 +209,6 @@ function employeeTable_(rows, users) {
     }
   });
   return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) {
-    return b.additionalMin - a.additionalMin || b.totalMin - a.totalMin || (a.name < b.name ? -1 : 1);
+    return b.totalMin - a.totalMin || b.additionalMin - a.additionalMin || (a.name < b.name ? -1 : 1);
   });
 }

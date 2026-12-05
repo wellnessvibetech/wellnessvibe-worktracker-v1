@@ -17,6 +17,9 @@
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   var STORAGE_USER_KEY = 'wv_worktracker_user_email';
+  var STORAGE_THEME_KEY = 'wv-theme';
+  var MOON_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+  var SUN_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
   var listenersBound = false;
   var state = {
     boot: null,
@@ -134,6 +137,45 @@
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   }
 
+  function isDark() {
+    var t = document.documentElement.getAttribute('data-theme');
+    if (t === 'dark') return true;
+    if (t === 'light') return false;
+    return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+
+  function renderThemeBtn() {
+    var btn = $('#theme-btn');
+    if (!btn) return;
+    var dark = isDark();
+    btn.innerHTML = dark ? SUN_SVG : MOON_SVG;
+    var label = dark ? 'Switch to day mode' : 'Switch to night mode';
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('title', label);
+    btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+  }
+
+  function toggleTheme() {
+    var next = isDark() ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { window.localStorage.setItem(STORAGE_THEME_KEY, next); } catch (e) {}
+    renderThemeBtn();
+    if (state.dash) renderDash(state.dash);
+  }
+
+  var themeBtn = $('#theme-btn');
+  if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
+  renderThemeBtn();
+  if (window.matchMedia) {
+    var themeMq = window.matchMedia('(prefers-color-scheme: dark)');
+    var onSystemTheme = function () {
+      renderThemeBtn();
+      if (state.dash) renderDash(state.dash);
+    };
+    if (themeMq.addEventListener) themeMq.addEventListener('change', onSystemTheme);
+    else if (themeMq.addListener) themeMq.addListener(onSystemTheme);
+  }
+
   function readSavedEmail() {
     try { return window.localStorage.getItem(STORAGE_USER_KEY) || ''; } catch (e) { return ''; }
   }
@@ -227,7 +269,7 @@
 
   loadBootstrap(readSavedEmail(), false);
 
-  function isAdmin() { return state.boot && state.boot.user.isAdmin; }
+  function canManageAll() { return state.boot && state.boot.user.canManageAll; }
 
   function bindUiOnce() {
     if (listenersBound) return;
@@ -238,12 +280,6 @@
     setupFormListeners();
     setupLogsListeners();
     setupDashListeners();
-    if (window.matchMedia) {
-      var mq = window.matchMedia('(prefers-color-scheme: dark)');
-      var rerender = function () { if (state.dash) renderDash(state.dash); };
-      if (mq.addEventListener) mq.addEventListener('change', rerender);
-      else if (mq.addListener) mq.addListener(rerender);
-    }
   }
 
   function applyBootUi() {
@@ -262,8 +298,8 @@
         },
       }));
     }
-    $('#tab-btn-logs').textContent = isAdmin() ? 'Logs' : 'My logs';
-    $('#logs-title').textContent = isAdmin() ? 'Logs' : 'My logs';
+    $('#tab-btn-logs').textContent = canManageAll() ? 'Logs' : 'My logs';
+    $('#logs-title').textContent = canManageAll() ? 'Logs' : 'My logs';
     state.logs = [];
     state.logsShown = 0;
     state.dash = null;
@@ -276,9 +312,18 @@
     setupFormData();
     configureRangeFilter('l', 'this-month');
     configureRangeFilter('d', 'last-3-months');
+    fillWorkModeFilter($('#l-workmode'));
+    fillWorkModeFilter($('#d-workmode'));
     fillSelect($('#l-category'), state.boot.lists.Categories, 'All categories', '');
     $('#l-search').value = '';
     $('#l-additional').checked = false;
+    $('#d-additional').checked = false;
+  }
+
+  function fillWorkModeFilter(sel) {
+    var opts = (state.boot.lists.WorkModes || []).map(function (m) { return { value: m, label: m }; });
+    opts.push({ value: '__unset__', label: 'Not recorded' });
+    fillSelect(sel, opts, 'All locations', '');
   }
 
   function showView(view) {
@@ -297,6 +342,7 @@
   function setupFormListeners() {
     $('#f-date').addEventListener('input', updateDayLabel);
     $('#f-additional').addEventListener('change', updateAdditional);
+    $('#f-workmode').addEventListener('change', syncWorkModePills);
     $('#mode-range').addEventListener('click', function () { setTimeMode('range'); });
     $('#mode-minutes').addEventListener('click', function () { setTimeMode('minutes'); });
     ['#f-start', '#f-end', '#f-minutes'].forEach(function (s) { $(s).addEventListener('input', updatePreview); });
@@ -307,11 +353,55 @@
     });
   }
 
+  function renderWorkModePills() {
+    var box = clear($('#workmode-pills'));
+    (state.boot.lists.WorkModes || []).forEach(function (mode) {
+      box.appendChild(el('button', {
+        type: 'button',
+        class: 'mode-pill',
+        'data-mode': mode,
+        'aria-pressed': 'false',
+        text: mode,
+        onclick: function () {
+          var sel = $('#f-workmode');
+          sel.value = sel.value === mode ? '' : mode;
+          syncWorkModePills();
+        },
+      }));
+    });
+  }
+
+  function syncWorkModePills() {
+    var current = $('#f-workmode').value;
+    Array.prototype.forEach.call(document.querySelectorAll('#workmode-pills .mode-pill'), function (btn) {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-mode') === current ? 'true' : 'false');
+    });
+  }
+
+  function populateEmployeeFormSelect(selectedEmail) {
+    var wrap = $('#f-employee-wrap');
+    var sel = $('#f-employee');
+    if (!canManageAll()) {
+      clear(sel);
+      sel.value = '';
+      wrap.hidden = true;
+      return;
+    }
+    var people = state.boot.employees
+      .filter(function (p) { return p.active || p.email === selectedEmail; })
+      .sort(function (a, b) { return a.name.localeCompare(b.name); });
+    fillSelect(sel, people.map(function (p) {
+      return { value: p.email, label: p.name + (p.role ? ' (' + p.role + ')' : '') + (p.active ? '' : ' — inactive') };
+    }), null, selectedEmail || state.boot.user.email);
+    wrap.hidden = false;
+  }
+
   function setupFormData() {
     fillSelect($('#f-value'), state.boot.valueOptions, 'Not set');
     fillSelect($('#f-smart'), state.boot.smartOfficeValues.map(function (v) {
       return { value: v, label: v === 'Done' ? 'Yes, entered' : 'Not yet (pending)' };
     }), null, 'Pending');
+    renderWorkModePills();
     $('#f-date').max = state.boot.today;
     resetForm(false);
   }
@@ -367,6 +457,7 @@
     var minutesMode = state.timeMode === 'minutes';
     return {
       id: state.editing ? state.editing.id : '',
+      employeeEmail: canManageAll() ? $('#f-employee').value : '',
       date: $('#f-date').value,
       activity: $('#f-activity').value,
       withWhom: $('#f-with').value,
@@ -413,23 +504,26 @@
           showView('logs');
         } else {
           resetForm(true);
-          $('#save-hint').textContent = 'Saved. Add another task, or open ' + (isAdmin() ? 'Logs' : 'My logs') + ' to see it.';
+          $('#save-hint').textContent = 'Saved. Add another task, or open ' + (canManageAll() ? 'Logs' : 'My logs') + ' to see it.';
         }
       })
       .catch(function (err) { showFormError(errText(err)); })
       .then(function () { btn.disabled = false; });
   }
 
-  /** Clears the form. keepDate keeps the chosen date (people often log several tasks for one day). */
+  /** Clears the form. keepDate keeps the chosen date and selected employee for batch entry. */
   function resetForm(keepDate) {
     var date = $('#f-date').value;
+    var keptEmp = canManageAll() ? $('#f-employee').value : '';
     $('#task-form').reset();
     state.editing = null;
     var L = state.boot.lists;
+    populateEmployeeFormSelect(keepDate && keptEmp ? keptEmp : state.boot.user.email);
     fillSelect($('#f-status'), L.Statuses, null, L.Statuses[0]);
     fillSelect($('#f-department'), L.Departments, 'Select…');
     fillSelect($('#f-category'), L.Categories, 'Select…');
     fillSelect($('#f-workmode'), L.WorkModes, 'Select…');
+    syncWorkModePills();
     $('#f-smart').value = 'Pending';
     $('#f-date').value = keepDate && date ? date : state.boot.today;
     $('#form-title').textContent = 'Add a task';
@@ -447,6 +541,7 @@
     resetForm(false);
     state.editing = log;
     var L = state.boot.lists;
+    populateEmployeeFormSelect(log.email);
     $('#f-date').value = log.date;
     $('#f-activity').value = log.activity;
     $('#f-with').value = log.withWhom;
@@ -454,6 +549,7 @@
     fillSelect($('#f-department'), L.Departments, 'Select…', log.department);
     fillSelect($('#f-category'), L.Categories, 'Select…', log.category);
     fillSelect($('#f-workmode'), L.WorkModes, 'Select…', log.workMode);
+    syncWorkModePills();
     $('#f-value').value = log.value || '';
     $('#f-additional').checked = !!log.isAdditional;
     $('#f-smart').value = log.smartOffice === 'Done' ? 'Done' : 'Pending';
@@ -467,7 +563,7 @@
       setTimeMode('minutes');
     }
     var banner = clear($('#edit-banner'));
-    var who = isAdmin() && log.email !== state.boot.user.email ? 'Editing ' + (log.name || log.email) + '\'s entry. ' : '';
+    var who = canManageAll() && log.email !== state.boot.user.email ? 'Editing ' + (log.name || log.email) + '\'s entry. ' : '';
     var src = log.source === 'Import' ? 'Imported from the old Excel log; the original details are in Notes. ' : '';
     var note = log.timeNote ? 'Time: ' + log.timeNote + '. Add the start and end time or minutes if you know them.' : '';
     if (who || src || note) {
@@ -506,7 +602,7 @@
     $('#' + prefix + '-from').max = state.boot.today;
     $('#' + prefix + '-to').max = state.boot.today;
     var emp = $('#' + prefix + '-employee');
-    if (isAdmin()) {
+    if (canManageAll()) {
       var people = state.boot.employees.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
       fillSelect(emp, people.map(function (p) {
         return { value: p.email, label: p.name + (p.active ? '' : ' (inactive)') };
@@ -524,12 +620,15 @@
       preset: $('#' + prefix + '-preset').value,
       from: $('#' + prefix + '-from').value,
       to: $('#' + prefix + '-to').value,
-      email: isAdmin() ? $('#' + prefix + '-employee').value : '',
+      email: canManageAll() ? $('#' + prefix + '-employee').value : '',
+      workMode: $('#' + prefix + '-workmode').value,
+      additionalOnly: $('#' + prefix + '-additional').checked,
     };
   }
 
   function setupLogsListeners() {
     bindRangeFilter('l', loadLogs);
+    $('#l-workmode').addEventListener('change', loadLogs);
     $('#l-category').addEventListener('change', loadLogs);
     $('#l-additional').addEventListener('change', loadLogs);
     $('#l-search').addEventListener('input', debounce(loadLogs, 350));
@@ -539,7 +638,6 @@
   function loadLogs() {
     var f = readRange('l');
     f.category = $('#l-category').value;
-    f.additionalOnly = $('#l-additional').checked;
     f.search = $('#l-search').value;
     var req = ++state.logsReq;
     var wrap = document.querySelector('.logs');
@@ -549,14 +647,18 @@
         if (req !== state.logsReq) return;
         state.dirtyLogs = false;
         state.logs = res.rows;
-        state.logsShowEmployee = isAdmin() && !f.email;
+        state.logsShowEmployee = canManageAll() && !f.email;
         var line = clear($('#logs-summary'));
         line.appendChild(el('b', { text: res.total.toLocaleString() + (res.total === 1 ? ' entry' : ' entries') }));
         line.appendChild(document.createTextNode(' · ' + fmtRange(res.range) + ' · '));
         line.appendChild(el('b', { text: fmtDuration(res.totalMin) }));
-        line.appendChild(document.createTextNode(' logged, of which '));
+        line.appendChild(document.createTextNode(' logged (Office '));
+        line.appendChild(el('b', { text: fmtDuration(res.officeMin) }));
+        line.appendChild(document.createTextNode(' · Home '));
+        line.appendChild(el('b', { text: fmtDuration(res.homeMin) }));
+        line.appendChild(document.createTextNode(' · Additional '));
         line.appendChild(el('b', { text: fmtDuration(res.additionalMin) }));
-        line.appendChild(document.createTextNode(' additional'));
+        line.appendChild(document.createTextNode(')'));
         if (res.truncated) line.appendChild(document.createTextNode(' (showing the newest ' + res.rows.length.toLocaleString() + ')'));
         renderLogHead();
         renderLogRows(true);
@@ -569,7 +671,7 @@
     var head = clear($('#logs-head'));
     var cols = ['Date'];
     if (state.logsShowEmployee) cols.push('Employee');
-    cols = cols.concat(['Activity', 'Category', 'Time', 'Duration', 'Additional', 'Smart Office', 'Status', '']);
+    cols = cols.concat(['Activity', 'Category', 'Work mode', 'Time', 'Duration', 'Additional', 'Smart Office', 'Status', '']);
     cols.forEach(function (c) { head.appendChild(el('th', { class: c === 'Duration' ? 'num' : null, text: c })); });
   }
 
@@ -577,7 +679,7 @@
     var body = $('#logs-body');
     if (reset) { clear(body); state.logsShown = 0; }
     if (!state.logs.length) {
-      body.appendChild(el('tr', {}, [el('td', { class: 'empty', colspan: '10', text: 'No entries for this filter.' })]));
+      body.appendChild(el('tr', {}, [el('td', { class: 'empty', colspan: '11', text: 'No entries for this filter.' })]));
       $('#logs-more').hidden = true;
       return;
     }
@@ -605,6 +707,14 @@
       el('div', { text: l.category || '—' }),
       l.department ? el('div', { class: 'cell-sub', text: l.department }) : null,
     ]));
+    var modeCell = el('td', { class: 'nowrap' });
+    if (l.workMode) {
+      var modeCls = l.workMode === 'Office' ? ' mode-office' : l.workMode === 'Home' ? ' mode-home' : '';
+      modeCell.appendChild(el('span', { class: 'badge' + modeCls, text: l.workMode }));
+    } else {
+      modeCell.appendChild(el('span', { class: 'muted small', text: '—' }));
+    }
+    tr.appendChild(modeCell);
     var timeCell = el('td', { class: 'nowrap' });
     if (l.startTime && l.endTime) timeCell.textContent = l.startTime + '–' + l.endTime;
     else if (l.timeNote && !(l.durationMin > 0)) timeCell.appendChild(el('span', { class: 'time-note', text: l.timeNote }));
@@ -644,6 +754,8 @@
 
   function setupDashListeners() {
     bindRangeFilter('d', loadDash);
+    $('#d-workmode').addEventListener('change', loadDash);
+    $('#d-additional').addEventListener('change', loadDash);
     if (chartsAvailable) {
       Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
       Chart.defaults.font.size = 12;
@@ -674,24 +786,34 @@
       axis: cssVar('--axis'),
       surface: cssVar('--surface'),
       series1: cssVar('--series-1'),
+      series2: cssVar('--series-2'),
+      series4: cssVar('--series-4'),
+      neutral: cssVar('--neutral'),
     };
   }
 
   function renderDash(d) {
     var t = d.tiles;
+    var wm = $('#d-workmode').value;
+    var addOnly = $('#d-additional').checked;
+    var scopeLabel = addOnly ? 'Additional time logged'
+      : wm === '__unset__' ? 'Unrecorded-mode time logged'
+      : wm ? wm + ' time logged'
+      : 'Total time logged';
+    $('#hero-label').textContent = scopeLabel;
     var hero = clear($('#hero-value'));
-    hero.appendChild(document.createTextNode(hours1(t.additionalMin).toLocaleString()));
+    hero.appendChild(document.createTextNode(hours1(t.totalMin).toLocaleString()));
     hero.appendChild(el('small', { text: 'h' }));
-    $('#hero-note').textContent = t.additionalCount.toLocaleString() + (t.additionalCount === 1 ? ' task' : ' tasks') +
-      ' · ' + fmtRange(d.range);
+    $('#hero-note').textContent = t.totalCount.toLocaleString() + (t.totalCount === 1 ? ' task' : ' tasks') +
+      ' · ' + fmtRange(d.range) + (t.additionalMin ? ' · ' + fmtHours(t.additionalMin) + ' additional' : '');
 
     var tiles = clear($('#tiles'));
     [
-      { label: 'This week', value: fmtDuration(t.thisWeekAdditionalMin), hint: 'Additional, since Monday' },
-      { label: 'This month', value: fmtDuration(t.thisMonthAdditionalMin), hint: 'Additional, month to date' },
-      { label: 'Share that is additional', value: t.additionalPct + '%', hint: 'Of ' + fmtDuration(t.totalMin) + ' logged in this period' },
-      { label: 'Total time logged', value: fmtDuration(t.totalMin), hint: t.totalCount.toLocaleString() + ' tasks in this period' },
-      { label: 'Smart Office pending', value: t.smartOfficePending.toLocaleString(), hint: 'Additional entries not yet entered' },
+      { label: 'Office', value: fmtDuration(t.officeMin), hint: t.officeCount.toLocaleString() + (t.officeCount === 1 ? ' task in office' : ' tasks in office') },
+      { label: 'Home', value: fmtDuration(t.homeMin), hint: t.homeCount.toLocaleString() + (t.homeCount === 1 ? ' task from home' : ' tasks from home') },
+      { label: 'Additional time', value: fmtDuration(t.additionalMin), hint: t.additionalPct + '% of total · ' + t.smartOfficePending.toLocaleString() + ' Smart Office pending' },
+      { label: 'This week', value: fmtDuration(t.thisWeekTotalMin), hint: 'Office ' + fmtHours(t.thisWeekOfficeMin) + ' · Home ' + fmtHours(t.thisWeekHomeMin) },
+      { label: 'This month', value: fmtDuration(t.thisMonthTotalMin), hint: 'Office ' + fmtHours(t.thisMonthOfficeMin) + ' · Home ' + fmtHours(t.thisMonthHomeMin) },
       { label: 'Entries without a time', value: t.noTimeCount.toLocaleString(), hint: 'They add 0 hours until a time is added' },
     ].forEach(function (x) {
       tiles.appendChild(el('div', { class: 'tile' }, [
@@ -772,30 +894,51 @@
   function renderTrend(d) {
     var tr = d.trend;
     var unit = { day: 'day', week: 'week', month: 'month' }[tr.granularity];
-    $('#trend-title').textContent = 'Additional hours per ' + unit;
+    $('#trend-title').textContent = 'Hours per ' + unit + ' (Office vs Home)';
     $('#trend-sub').textContent = fmtRange(d.range) + (tr.granularity === 'week' ? ' · weeks start on Monday' : '');
-    setTable('trend-table', ['Period', 'Additional', 'Total logged'], tr.keys.map(function (k, i) {
-      return [periodTitle(tr.granularity, k), fmtDuration(tr.additionalMin[i]), fmtDuration(tr.totalMin[i])];
+    setTable('trend-table', ['Period', 'Total logged', 'Office', 'Home', 'Additional'], tr.keys.map(function (k, i) {
+      return [periodTitle(tr.granularity, k), fmtDuration(tr.totalMin[i]), fmtDuration(tr.officeMin[i]), fmtDuration(tr.homeMin[i]), fmtDuration(tr.additionalMin[i])];
     }));
     var canvas = $('#chart-trend');
     if (!chartsAvailable) { canvas.parentNode.hidden = true; return; }
     var th = theme();
-    canvas.setAttribute('aria-label', 'Additional hours per ' + unit + ', ' + fmtRange(d.range) + '. Table view below.');
+    canvas.setAttribute('aria-label', 'Hours per ' + unit + ', ' + fmtRange(d.range) + '. Table view below.');
     placeChart('trend', canvas, {
       type: 'bar',
       data: {
         labels: tr.labels,
-        datasets: [{
-          label: 'Additional hours',
-          data: tr.additionalMin.map(hours1),
-          backgroundColor: th.series1,
-          hoverBackgroundColor: th.series1,
-          borderRadius: 4,
-          borderSkipped: 'start',
-          maxBarThickness: 24,
-          categoryPercentage: 0.8,
-          barPercentage: 0.9,
-        }],
+        datasets: [
+          {
+            label: 'Office',
+            data: tr.officeMin.map(hours1),
+            backgroundColor: th.series4,
+            hoverBackgroundColor: th.series4,
+            borderRadius: 3,
+            maxBarThickness: 24,
+            categoryPercentage: 0.8,
+            barPercentage: 0.9,
+          },
+          {
+            label: 'Home',
+            data: tr.homeMin.map(hours1),
+            backgroundColor: th.series2,
+            hoverBackgroundColor: th.series2,
+            borderRadius: 3,
+            maxBarThickness: 24,
+            categoryPercentage: 0.8,
+            barPercentage: 0.9,
+          },
+          {
+            label: 'Other / Legacy',
+            data: tr.otherMin.map(hours1),
+            backgroundColor: th.series1,
+            hoverBackgroundColor: th.series1,
+            borderRadius: 3,
+            maxBarThickness: 24,
+            categoryPercentage: 0.8,
+            barPercentage: 0.9,
+          },
+        ],
       },
       options: {
         responsive: true,
@@ -803,21 +946,32 @@
         animation: false,
         interaction: { mode: 'index', intersect: false },
         plugins: {
-          legend: { display: false },
-          tooltip: tooltipOptions(th,
-            function (items) { return periodTitle(tr.granularity, tr.keys[items[0].dataIndex]); },
-            function (item) {
-              var i = item.dataIndex;
-              return fmtDuration(tr.additionalMin[i]) + ' additional (of ' + fmtDuration(tr.totalMin[i]) + ' logged)';
-            }),
+          legend: { display: true, position: 'top', labels: { color: th.text2, boxWidth: 12, usePointStyle: true } },
+          tooltip: (function () {
+            var opt = tooltipOptions(th,
+              function (items) { return periodTitle(tr.granularity, tr.keys[items[0].dataIndex]); },
+              function (item) {
+                var i = item.dataIndex;
+                var mins = [tr.officeMin[i], tr.homeMin[i], tr.otherMin[i]][item.datasetIndex] || 0;
+                return mins ? item.dataset.label + ': ' + fmtDuration(mins) : null;
+              });
+            opt.displayColors = true;
+            opt.callbacks.footer = function (items) {
+              var i = items[0].dataIndex;
+              return 'Total: ' + fmtDuration(tr.totalMin[i]) + (tr.additionalMin[i] ? ' (' + fmtDuration(tr.additionalMin[i]) + ' additional)' : '');
+            };
+            return opt;
+          })(),
         },
         scales: {
           x: {
+            stacked: true,
             grid: { display: false },
             border: { color: th.axis },
             ticks: { color: th.text2, maxRotation: 0, autoSkip: true, autoSkipPadding: 14 },
           },
           y: {
+            stacked: true,
             beginAtZero: true,
             grid: { color: th.grid },
             border: { display: false },
@@ -1010,15 +1164,16 @@
         onclick: function () { pickEmployee(e.email); },
         onkeydown: function (ev) { if (ev.key === 'Enter') pickEmployee(e.email); },
       }, [
-        el('td', {}, [el('div', { text: e.name }), el('div', { class: 'cell-sub', text: e.email })]),
-        el('td', { class: 'num', text: fmtDuration(e.additionalMin) }),
+        el('td', {}, [el('div', { text: e.name }), el('div', { class: 'cell-sub', text: (e.role ? e.role + ' · ' : '') + e.email })]),
         el('td', { class: 'num', text: fmtDuration(e.totalMin) }),
-        el('td', { class: 'num', text: e.additionalCount.toLocaleString() }),
+        el('td', { class: 'num', text: fmtDuration(e.officeMin) }),
+        el('td', { class: 'num', text: fmtDuration(e.homeMin) }),
+        el('td', { class: 'num', text: fmtDuration(e.additionalMin) }),
         el('td', { class: 'num', text: e.pending.toLocaleString() }),
       ]);
       body.appendChild(tr);
     });
-    if (!list.length) body.appendChild(el('tr', {}, [el('td', { class: 'empty', colspan: '5', text: 'No employees yet.' })]));
+    if (!list.length) body.appendChild(el('tr', {}, [el('td', { class: 'empty', colspan: '6', text: 'No employees yet.' })]));
   }
 
   function pickEmployee(email) {
@@ -1033,15 +1188,17 @@
   function renderRecent(list) {
     var ul = clear($('#recent-list'));
     if (!list.length) {
-      ul.appendChild(el('li', { class: 'muted', text: 'No additional time in this period.' }));
+      ul.appendChild(el('li', { class: 'muted', text: 'No tasks logged in this period.' }));
       return;
     }
-    var showName = isAdmin() && !$('#d-employee').value;
+    var showName = canManageAll() && !$('#d-employee').value;
     list.forEach(function (l) {
       var sub = [];
       if (showName) sub.push(l.name || l.email);
+      if (l.workMode) sub.push(l.workMode);
       if (l.category) sub.push(l.category);
       if (l.startTime && l.endTime) sub.push(l.startTime + '–' + l.endTime);
+      if (l.isAdditional) sub.push('Additional');
       ul.appendChild(el('li', {}, [
         el('span', { class: 'when', text: fmtDate(l.date) }),
         el('span', { class: 'what' }, [el('div', { text: l.activity }), sub.length ? el('div', { class: 'cell-sub', text: sub.join(' · ') }) : null]),

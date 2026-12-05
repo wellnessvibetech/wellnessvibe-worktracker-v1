@@ -216,12 +216,16 @@ function readUsers_() {
     var email = String(values[i][idx.Email] || '').trim().toLowerCase();
     if (!email) continue;
     var roleRaw = String(values[i][idx.Role] || '').trim().toLowerCase();
+    var role = ROLES.STAFF;
+    if (roleRaw === 'admin') role = ROLES.ADMIN;
+    else if (roleRaw === 'hr') role = ROLES.HR;
+    else if (roleRaw === 'pc' || roleRaw === 'program coordinator' || roleRaw === 'project coordinator') role = ROLES.PC;
     var activeRaw = values[i][idx.Active];
     var inactive = activeRaw === false || /^(false|no|n|0)$/i.test(String(activeRaw == null ? '' : activeRaw).trim());
     out.push({
       email: email,
       name: String(values[i][idx.Name] || '').trim() || email.split('@')[0],
-      role: roleRaw === 'admin' ? ROLES.ADMIN : ROLES.STAFF,
+      role: role,
       active: !inactive,
     });
   }
